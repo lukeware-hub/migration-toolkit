@@ -34,7 +34,7 @@ At the first reply of each session in this project, before any other work:
 
 ## Run configuration
 
-- Every agent runs on model `claude-haiku-5-5` at effort `medium`: a balance of accuracy, productivity and speed, aimed at meeting the `deadline`. Each agent sets both in its frontmatter, the `/migrate` skill sets them for the orchestrator, and `.claude/tests/gate_format.py` fails on any other value.
+- Every agent runs on model `claude-sonnet-5-5` at effort `high` (decided 2026-11-30): the accuracy that legacy fidelity across any language pair needs, still aimed at the `deadline`. Each agent sets both in its frontmatter, the `/migrate` skill sets them for the orchestrator, and `.claude/tests/gate_format.py` fails on any other value.
 - Changing the model or the effort is a user decision. Record it in `.claude/docs/convencoes.md` and update `PINNED_MODEL` or `PINNED_EFFORT` in the gate.
 - The mandatory rules below guide every stage: analysis, planning, implementation, tests, validation and documentation.
 

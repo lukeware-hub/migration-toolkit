@@ -24,8 +24,8 @@ AGENT_MAX_BYTES = 7 * 1024
 TOTAL_AGENT_BYTES = 43 * 1024
 # The one model and the one effort that the seven agents and the migrate skill pin (decision of 2026-10-30,
 # docs/convencoes.md). Any other value fails.
-PINNED_MODEL = "claude-haiku-5-5"
-PINNED_EFFORT = "medium"
+PINNED_MODEL = "claude-sonnet-5-5"
+PINNED_EFFORT = "high"
 total_agent_bytes = 0
 
 

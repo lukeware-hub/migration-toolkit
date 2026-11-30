@@ -90,7 +90,7 @@ Notas:
 | `disable-model-invocation` | `migrate` | `true`: só o usuário a chama |
 | `argument-hint` | `migrate` | lista de argumentos |
 | `allowed-tools` | `migrate` e `gh-check` | libera só `check.sh` (`migrate`) e `check-gh.sh` (`gh-check`), por `sh` |
-| `model` e `effort` | `migrate` | `claude-haiku-5-5` e `medium`, travados pelo gate (`PINNED_MODEL`, `PINNED_EFFORT`) |
+| `model` e `effort` | `migrate` | `claude-sonnet-5-5` e `high`, travados pelo gate (`PINNED_MODEL`, `PINNED_EFFORT`) |
 | `metadata` | 9 skills de linguagem | `baseline` (versão da linguagem) e `verified` (data da checagem) |
 
 ### Agentes (`agents/<nome>.md`)
@@ -102,8 +102,8 @@ Notas:
 | `tools` | lista separada por vírgula |
 | `skills` | lista em linhas próprias; pré-carrega as skills |
 | `color` | cor do agente |
-| `model` | `claude-haiku-5-5` nos 7 agentes e em `migrate`. Decisão de 2026-10-30; o gate (`tests/gate_format.py`, `PINNED_MODEL`) aceita só esse valor e exige que ele esteja presente |
-| `effort` | `medium` nos 7 agentes e em `migrate` (decisão de 2026-10-30, que troca o `high` do mesmo dia). O gate (`PINNED_EFFORT`) exige esse valor |
+| `model` | `claude-sonnet-5-5` nos 7 agentes e em `migrate`. Decisão de 2026-11-30 (troca o `claude-haiku-5-5` de 2026-10-30): a fidelidade ao legado em qualquer par de linguagens pede mais precisão. O gate (`tests/gate_format.py`, `PINNED_MODEL`) aceita só esse valor e exige que ele esteja presente |
+| `effort` | `high` nos 7 agentes e em `migrate` (decisão de 2026-11-30, que troca o `medium` de 2026-10-30). O gate (`PINNED_EFFORT`) exige esse valor |
 
 Os sete agentes pré-carregam `migration-conduct` no campo `skills`.
 

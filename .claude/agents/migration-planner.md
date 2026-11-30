@@ -6,8 +6,8 @@ skills:
   - migration-conduct
   - migration-patterns
 color: cyan
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 
 # migration-planner

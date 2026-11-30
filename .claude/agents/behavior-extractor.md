@@ -6,8 +6,8 @@ skills:
   - migration-conduct
   - migration-patterns
 color: blue
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 
 # behavior-extractor

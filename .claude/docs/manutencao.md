@@ -35,16 +35,16 @@ tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 skills:
  - migration-conduct
 color: pink
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 ```
 
 - `name` é igual ao nome do arquivo `agents/<nome>.md`.
 - `description` começa com `Alias: <Nome>.`, como nos sete agentes. Use aspas duplas. O texto tem `: `, e um valor sem aspas com `: ` quebra o parser YAML (o programa que lê o YAML).
 - `color` é uma das cores em uso hoje: `blue`, `cyan`, `green`, `orange`, `purple`, `red` e `yellow`. `pink` está livre.
-- `effort` é `medium`, como nos sete agentes e em `migrate`.
-- `model` é `claude-haiku-5-5` nos sete agentes e em `migrate`. O gate (`tests/gate_format.py`, `PINNED_MODEL` e `PINNED_EFFORT`) recusa qualquer outro valor.
+- `effort` é `high`, como nos sete agentes e em `migrate`.
+- `model` é `claude-sonnet-5-5` nos sete agentes e em `migrate`. O gate (`tests/gate_format.py`, `PINNED_MODEL` e `PINNED_EFFORT`) recusa qualquer outro valor.
 - Os agentes atuais não listam `mcp__*`, `AskUserQuestion` nem `Agent` em `tools`. Pergunta ao usuário passa pelo `NEEDS`, e quem despacha é o orquestrador (`skills/migrate/references/routing.md`).
 
 ### Ferramentas e skills

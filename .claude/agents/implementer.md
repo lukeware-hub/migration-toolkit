@@ -7,8 +7,8 @@ skills:
   - tdd
   - migration-patterns
 color: green
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 
 # implementer

@@ -52,7 +52,7 @@ Cada agente escreve a saída de uma etapa. Os apelidos vêm de `CLAUDE.md`, seç
 | `parity-reviewer` | Rafael | `review` | `docs/migration/<unidade>/review.md` | `migration-conduct`, `migration-patterns` | Read, Grep, Glob, Bash, Write, Skill, WebFetch, WebSearch |
 | `doc-writer` | Daniela | `doc` | `<doc_root>/<unidade>.md` | `migration-conduct`, `doc-writing` | Read, Grep, Glob, Bash, Write, Edit, Skill |
 
-O campo `skills:` carrega as skills do agente ao iniciar. Um exemplo está em `agents/spec-writer.md`. Todos os agentes usam `effort: medium`, que é o nível de esforço do modelo (`agents/spec-writer.md` e as linhas equivalentes dos outros seis).
+O campo `skills:` carrega as skills do agente ao iniciar. Um exemplo está em `agents/spec-writer.md`. Todos os agentes usam `effort: high`, que é o nível de esforço do modelo (`agents/spec-writer.md` e as linhas equivalentes dos outros seis).
 
 ### Skills compartilhadas
 
@@ -224,7 +224,7 @@ Esta seção lista os recursos do Claude Code que o toolkit aproveita. O toolkit
 | Ferramenta `Agent` | `skills/migrate/SKILL.md` | Despacha o agente de uma etapa. `subagent_type` é o nome do dono. |
 | Ferramenta `Skill` | `agents/behavior-extractor.md`, `agents/migration-planner.md`, `agents/parity-reviewer.md`, `agents/implementer.md`, `agents/doc-writer.md` | Carrega uma skill de linguagem pelo nome, quando o agente precisa dela. |
 | Campo `skills:` no frontmatter | `agents/spec-writer.md`, e os outros seis agentes | Carrega as skills compartilhadas ao iniciar o agente. |
-| Campos `tools:`, `color:` e `effort:` | `agents/*.md` | `tools:` limita as ferramentas de cada agente; `color:` é a cor do agente; `effort: medium` vale para os sete. |
+| Campos `tools:`, `color:` e `effort:` | `agents/*.md` | `tools:` limita as ferramentas de cada agente; `color:` é a cor do agente; `effort: high` vale para os sete. |
 | Ferramentas `WebFetch` e `WebSearch` | `agents/behavior-extractor.md`, `agents/migration-planner.md`, `agents/parity-reviewer.md` | Consultam a documentação oficial, com URL, quando a dependência na versão fixada não responde. |
 | `CLAUDE.md` | `CLAUDE.md` | Instrução do projeto: idioma, toolkit e regras obrigatórias. Tem precedência sobre o `CLAUDE.md` global, no que conflita. |
 | `disable-model-invocation: true` | `skills/migrate/SKILL.md` | O modelo não aciona `/migrate` sozinho. Só você digita o comando. |
