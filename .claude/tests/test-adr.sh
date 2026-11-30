@@ -36,7 +36,8 @@ target_language: nodejs
 target_version: 22
 target_root: .
 doc_root: docs
-unit_kind: module
+unit_kind: endpoint
+toolkit_version: 0.1.0
 artifact_language: pt-BR
 doc_language: pt-BR
 limit_dispatch: 3
@@ -255,6 +256,20 @@ H_SP=$(cd "$P" && sh "$CHK" hash docs/migration/round-price/spec.md)
 H_PL=$(cd "$P" && sh "$CHK" hash docs/migration/round-price/plan.md)
 H_AD=$(cd "$P" && sh "$CHK" hash docs/migration/adr/ADR-001-float-money.md)
 doc_rows() { printf '| extraction | %s |\n| spec | %s |\n| plan | %s |\n| ADR-001 | %s |\n' "$H_EX" "$H_SP" "$H_PL" "$1"; }
+# A doc with status ok needs the review OK first.
+cat > "$P/docs/migration/round-price/review.md" <<EOF
+---
+unit: round-price
+stage: review
+status: ok
+round: 1
+evidence_level: L2
+verify: pass
+scope_hash: $SCOPE
+---
+
+# Review
+EOF
 mkdoc() { # <status> <adr row hash>
   cat > "$P/docs/round-price.md" <<EOF
 ---

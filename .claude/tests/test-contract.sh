@@ -98,11 +98,11 @@ if [ "$FULL_NOTE" != "$ORIG_FULL" ]; then PASS=$((PASS + 1)); echo "ok    1 full
 else FAIL=$((FAIL + 1)); echo "FAIL  1 full-body hash did not change"; fi
 
 extraction '"return x + 1"' "stack of the 404 body" " "
-sed -i 's/Statement: run returns x plus one./Statement: run returns x plus two./' "$EX"
+sed 's/Statement: run returns x plus one./Statement: run returns x plus two./' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 CH_RULE=$(cd "$P" && sh "$CHK" hash "docs/migration/demo/extraction.md")
 if [ "$CH_RULE" != "$ORIG_CHASH" ]; then PASS=$((PASS + 1)); echo "ok    1 contract hash changes when a rule statement changes"
 else FAIL=$((FAIL + 1)); echo "FAIL  1 contract hash unchanged after a rule change"; fi
-sed -i 's/Statement: run returns x plus two./Statement: run returns x plus one./' "$EX"
+sed 's/Statement: run returns x plus two./Statement: run returns x plus one./' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 
 # 2. spec stamped with the contract hash: OK, then OK after a notes-only change, STALE after a rule change
 extraction '"return x + 1"' "stack of the 404 body" " "
@@ -111,9 +111,9 @@ spec "$ST"
 expect "2 spec OK when stamped with the contract hash" "spec OK" "$(st)"
 extraction '"return x + 1"' "a note added later" "x"
 expect "2 spec stays OK after a notes-only change" "spec OK" "$(st)"
-sed -i 's/Statement: run returns x plus one./Statement: run returns x plus two./' "$EX"
+sed 's/Statement: run returns x plus one./Statement: run returns x plus two./' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 expect "2 spec STALE after a rule change" "spec STALE upstream_extraction" "$(st)"
-sed -i 's/Statement: run returns x plus two./Statement: run returns x plus one./' "$EX"
+sed 's/Statement: run returns x plus two./Statement: run returns x plus one./' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 
 # 3. legacy stamp (full-body hash) is accepted while the body is unchanged
 extraction '"return x + 1"' "stack of the 404 body" " "
@@ -216,14 +216,14 @@ EOF
 OUT=$(cd "$P" && sh "$CHK" probes demo 2>&1)
 expect "10 numeric rule without a Probe line is INVALID" "demo probes INVALID no-probe-BR-DEMO-001" "$OUT"
 expect "10 status extract flags the missing Probe" "no-probe-BR-DEMO-001" "$(st)"
-sed -i 's/^- Class: numeric$/- Class: numeric\n- Probe: x=1; print(x+1) on CPython 3.12 -> 2/' "$EX"
+awk '{ print } $0 == "- Class: numeric" { print "- Probe: x=1; print(x+1) on CPython 3.12 -> 2" }' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 OUT=$(cd "$P" && sh "$CHK" probes demo 2>&1)
 expect "10 numeric rule with a Probe line and its output is OK" "demo probes OK" "$OUT"
 expect "10 status extract OK with the Probe" "demo extract OK" "$(st)"
-sed -i 's/^- Class: numeric$/- Class: none/' "$EX"
+sed 's/^- Class: numeric$/- Class: none/' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 OUT=$(cd "$P" && sh "$CHK" probes demo 2>&1)
 expect "10 rule with Class none needs no Probe" "demo probes OK" "$OUT"
-sed -i '/^- Class:/d' "$EX"
+sed '/^- Class:/d' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
 OUT=$(cd "$P" && sh "$CHK" probes demo 2>&1)
 expect "10 rule without any Class line is INVALID" "demo probes INVALID no-class-BR-DEMO-001" "$OUT"
 
