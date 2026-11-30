@@ -1,0 +1,14 @@
+{
+  "name": "migration-toolkit",
+  "owner": { "name": "lukeware-hub" },
+  "metadata": {
+    "description": "Mods of the Migration-Toolkit, an agentic code-migration toolkit for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "migrate-dashboard",
+      "source": "./mods/migrate-dashboard",
+      "description": "A pane with the state of a Migration-Toolkit migration: units, stages, tasks, reviews, health and a legend."
+    }
+  ]
+}

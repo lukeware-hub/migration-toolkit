@@ -1,0 +1,39 @@
+{
+  "name": "migrate-dashboard",
+  "version": "0.1.0",
+  "description": "A pane with the state of a Migration-Toolkit code migration: units migrated, the seven stages of each unit, tasks, review rounds, requirement counts, health and a legend. Reads check.sh dashboard.",
+  "author": {
+    "name": "lukeware-hub"
+  },
+  "homepage": "https://github.com/lukeware-hub/migration-toolkit",
+  "repository": "https://github.com/lukeware-hub/migration-toolkit",
+  "license": "MIT",
+  "keywords": ["migration", "dashboard", "status", "code-migration", "migration-toolkit"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "projectDir": {
+      "type": "string",
+      "title": "Project folder",
+      "description": "Folder that holds docs/migration/MIGRATION.md. Empty uses the session's folder.",
+      "default": ""
+    },
+    "shPath": {
+      "type": "string",
+      "title": "sh executable",
+      "description": "Full path of a POSIX sh, used to run check.sh. Empty finds sh on the PATH, then Git Bash on Windows.",
+      "default": ""
+    },
+    "refreshSeconds": {
+      "type": "number",
+      "title": "Full refresh (seconds)",
+      "description": "The pane re-reads the migration files when they change; it also runs check.sh at this interval to catch changes in the target code. Minimum 30.",
+      "default": 120
+    },
+    "autoOpen": {
+      "type": "boolean",
+      "title": "Open at session start",
+      "description": "Open the pane when the session starts in a folder with a migration.",
+      "default": true
+    }
+  }
+}
