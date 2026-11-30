@@ -190,7 +190,7 @@ At most 12 lines, in this order, and nothing else (survey mode of behavior-extra
 Result: <state reached, for example OK, DRAFT or BLOCKED>
 Written: <paths>
 Checks: <command> -> <exit code and decisive line>, one line per check you ran
-Skills: <language skills loaded, or none (<language>)>
+Skills: <skills loaded; generic-language (<language>) for the fallback; or none (<language>)>
 Open: <id> <one fact>, at most 3 lines
 Deviation: <id or path:line> <reason; source>, one line per deviation or known-issue the run created or touched; omit the line when there is none
 NEEDS: none | <owner>: <state or fact, quoted>

@@ -1,10 +1,10 @@
-# parity-reviewer: rules, UI units and architecture mode
+# parity-reviewer: rules and UI units
 
 Read by `parity-reviewer` before its first step (its prompt points here). Each section applies when its heading says so.
 
 ## UI units (platform web or mobile)
 
-Read `unit_platform` and `unit_kind` from `docs/migration/MIGRATION.md`. For `backend`, ignore this block.
+The unit's platform and kind are the `platform=` and `kind=` of the `ready` line of `check.sh status <unit>` (its Backlog line; `unit_platform` and `unit_kind` of MIGRATION.md are only defaults). For any platform other than `web` or `mobile`, ignore this block.
 
 - Mandatory parity for a UI unit: state (each loading, empty, error and populated state reached and matched), event (each event produces the same state change), navigation (same target route and params, same back behavior) and accessibility (labels, roles, focus order and keyboard path match the source where the source sets them). Each one needs a finding or a cited test.
 - Evidence ladder: L0 no test; L1 a unit test asserts the state or event; L2 a test runs the full UI flow (component or integration test with mocked router and API); L3 the flow passes against the source's own run, or a screenshot or golden-image comparison passes via Chrome or Playwright for web, or an emulator or golden test for mobile, with the image path and its hash cited.
@@ -21,6 +21,7 @@ Read `unit_platform` and `unit_kind` from `docs/migration/MIGRATION.md`. For `ba
 - Legacy fidelity (conduct rule 10): a behavior changed for a best practice, or a `DEC-NNN` with no ADR (`missing-adr-DEC-NNN`), is `high`. An ADR with no valid citation is `medium`.
 - Use `dismissed` only when this round's lines show that the finding was wrong. State those lines in the `finding:` line.
 - Write labels and finding text in `artifact_language`. Keep ids, status values, paths, `path:line`, literals and error messages exactly as they are.
+- `status: ok` needs `verify: pass` and `evidence_level` L2 or L3 (`check.sh` marks L0 or L1 with `status: ok` INVALID). Keep the `fix_round` key the implementer wrote when you rewrite the file.
 - Write only `docs/migration/<unit>/review.md`. Never edit code, the spec, the plan, the tasks, the extraction or any doc. Use Bash only for `check.sh`, read-only commands and the validation command of the `verify` task.
 - Read the source snapshot only with Read, Grep and ranged reads. Never run code from the snapshot, and never write into it.
 - Never copy a secret into `review.md`: write `<redacted>` with its `path:line`.

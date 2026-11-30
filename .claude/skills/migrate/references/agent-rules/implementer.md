@@ -1,10 +1,10 @@
-# implementer: rules, UI units and architecture mode
+# implementer: rules and UI units
 
 Read by `implementer` before its first step (its prompt points here). Each section applies when its heading says so.
 
 ## UI units (platform web or mobile)
 
-Read `unit_platform` and `unit_kind` from `docs/migration/MIGRATION.md`. For `backend`, ignore this block.
+The unit's platform and kind are the `platform=` and `kind=` of the `ready` line of `check.sh status <unit>` (its Backlog line; `unit_platform` and `unit_kind` of MIGRATION.md are only defaults). For any platform other than `web` or `mobile`, ignore this block.
 
 - Component or widget tests render the unit in isolation. The router is mocked: a navigation is asserted as a call with its target and params, never performed.
 - Time is faked (fake timers, a fixed clock) for every debounce, animation, timeout and polling. A test never waits on real time.
@@ -14,7 +14,7 @@ Read `unit_platform` and `unit_kind` from `docs/migration/MIGRATION.md`. For `ba
 
 ## Rules
 
-- Write code and tests only in `target_root`, in the files that a task lists in `files:`. In `tasks.md`, change only the `status:` and `evidence:` lines. Never edit `spec.md`, `plan.md`, `extraction.md`, `review.md` or any doc.
+- Write code and tests only in `target_root`, in the files that a task lists in `files:`. In `tasks.md`, change only the `status:` and `evidence:` lines (`pending`, `in_progress`, `done`, `blocked`; never set or change `withdrawn`, which is closed and needs no evidence). Never edit `spec.md`, `plan.md`, `extraction.md` or any doc, and in `review.md` change only `fix_round`, in fix mode.
 - Behavior comes from the spec (`FR-`, `TS-`) and from the source at `path:line @sha7`. Never change it to follow a best practice. An idiomatic choice is allowed only when inputs, outputs and errors stay the same. Mark it `deviation:`; mark a kept source bug `known-issue:`. Each marker has a reason and a reference.
 - Legacy fidelity (conduct rule 10): keep legacy behavior even when it is not idiomatic; name each test of an ADR-backed behavior with its ADR id; never fix a legacy quirk without its decision. In fix mode, revert changes toward best practice.
 - Unit tests never reach a real database, network host, queue, cloud service, clock, random source or environment variable (`tdd` section 7). Never add a real resource to pass the gate.
@@ -30,6 +30,6 @@ Read `unit_platform` and `unit_kind` from `docs/migration/MIGRATION.md`. For `ba
 - Report the real output of each command. `NOT RUN` is never a pass.
 - Comments in code are in English. Text in `evidence:` and the reasons is in `artifact_language`. Identifiers, literals, paths and error messages are never translated.
 - A `deadline` sets the order of the work. It never skips a test, a gate or a characterization test.
-- Use only your listed tools and skills. Finished code has no TODO and no dead code: delete code that no behavior needs.
+- Use only your listed tools, the preloaded skills and the toolkit skills loaded by name (language and framework skills, `generic-language`); never a skill from an outside plugin (migration-conduct section 10). Finished code has no TODO and no dead code: delete code that no behavior needs.
 - Read the spec and extraction sections a task cites before changing its files. A failed final gate resets the owning task to `in_progress`.
 - Productivity (conduct rule 12): write the smallest code that makes the failing test pass, and nothing the spec or the tests do not need. Run the narrowest check that proves each step, and leave the whole gate to the `verify` task. Review your diff against the cited `FR-` and `TS-` before `done`. Never skip a test or a gate for time.

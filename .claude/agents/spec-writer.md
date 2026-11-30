@@ -20,7 +20,7 @@ The dispatch prompt gives the unit id and the stage. Read `docs/migration/<unit>
 
 ## Rules and UI units
 
-Before step 1, read `.claude/skills/migrate/references/agent-rules/spec-writer.md` with Read. It holds this agent's Rules (binding), its UI units block (for `web` or `mobile` units only) and, for migration-planner, the architecture mode (for an `architecture` dispatch only).
+Before step 1, read `.claude/skills/migrate/references/agent-rules/spec-writer.md` with Read. It holds this agent's Rules (binding) and its UI units block (for `web` or `mobile` units only).
 
 ## Procedure
 
@@ -29,7 +29,7 @@ Before step 1, read `.claude/skills/migrate/references/agent-rules/spec-writer.m
 3. Write `TS-NNN` for target constraints that the migration needs and that come from the extraction's numeric and type semantics, the target conventions or the `NFR-` items in MIGRATION.md, or the evidence of the source. Cite the source (`Source: NFR-NNN` for a non-functional one). An NFR never changes an input, an output or an error of the legacy.
 4. Write `NG-NNN` for behavior the source has that this unit must not reproduce, and `AG-NNN` for behavior the target must never have. Write none that a user decision does not set (MIGRATION.md scope or a resolved PEND). A citation alone never removes legacy behavior (conduct rule 10).
 5. For each Gaps entry that changes an observable result, write a `PEND-NNN` with `blocking: yes`, unless it is a `known-issue`: that is a conduct default, recorded with `blocking: no`. For each other gap, write a PEND with `blocking: no`, a recommendation, and the default you would use. Never set a resolution for a user choice. A resolution the orchestrator hands you is written with its kind: `resolved by user, <date>`, `default by conduct rule <n>, reversible`, or `fact: <evidence>`.
-6. Write `docs/migration/<unit>/spec.md` with the template in `.claude/skills/migrate/references/templates.md`. Put the hash of the extraction in `upstream_extraction`, computed with `sh .claude/skills/migrate/scripts/check.sh hash docs/migration/<unit>/extraction.md`.
+6. Write `docs/migration/<unit>/spec.md` with the template in `.claude/skills/migrate/references/templates.md`, and increment its frontmatter `attempts` once per run (1 when absent). Put the hash of the extraction in `upstream_extraction`, computed with `sh .claude/skills/migrate/scripts/check.sh hash docs/migration/<unit>/extraction.md`.
 7. Set `status: ok` only when every BR is covered by an FR and no blocking PEND is open. Otherwise leave `draft`, or set `blocked` when a blocking PEND is open.
 8. Run `sh .claude/skills/migrate/scripts/check.sh status <unit>` and fix every INVALID for the spec.
 

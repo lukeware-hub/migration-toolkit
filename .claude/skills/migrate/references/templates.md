@@ -1,15 +1,57 @@
 # Templates
 
-Read this when you create an artifact. Keep the keys, ids and frontmatter exactly. Write the labels in `artifact_language`, and keep identifiers, paths, ids and literals as they are. Each template starts with `status: draft`. Set `ok` only when the stage's criteria hold (`stages.md`).
+Read this when you create an artifact. Keep the frontmatter keys and ids exactly. Write the labels and prose in `artifact_language` (docs in `doc_language`), and keep identifiers, paths, ids and literals as they are. Each template starts with `status: draft`. Set `ok` only when the stage's criteria hold (`stages.md`).
 
-Hashes: `upstream_*` values come from `sh "${CLAUDE_SKILL_DIR}/scripts/check.sh" hash <file>`. `scope_hash` comes from `sh "${CLAUDE_SKILL_DIR}/scripts/check.sh" scope <unit>`. Never compute them by hand.
+Attempts: the worker of extraction, spec, plan and tasks increments the frontmatter `attempts` once per run (1 on the first run). The count lives in the artifact, so `/clear` does not reset it: past `limit_dispatch`, `check.sh` reports a stage that is not OK as BLOCKED `limit_dispatch`. In `review.md`, parity-reviewer sets `round` and the implementer's fix mode increments `fix_round`, checked against `limit_review_rounds` and `limit_fix_rounds`.
+
+## Machine headings
+
+`check.sh` reads these headings and labels as machine keys. Each one is accepted in English or in its pt-BR alias, exactly as written here (function `heading_alts`). Any other translation is not recognized: with an `artifact_language` or `doc_language` other than English or pt-BR, use the English key.
+
+| English | pt-BR alias |
+|---|---|
+| Gaps | Lacunas |
+| Closure checklist | Checklist de fechamento |
+| Notes | Notas |
+| Open items | Itens em aberto |
+| Legacy decisions contrary to best practice | Decisões legadas contrárias às boas práticas |
+| Decision | Decisão |
+| Legacy evidence | Evidência legada |
+| Reason to keep the legacy behavior | Motivo para manter o comportamento legado |
+| Best practice contradicted | Boa prática contrariada |
+| Justification | Justificativa |
+| Consequences | Consequências |
+| Route and params | Rota e parâmetros |
+| Screen | Tela |
+| UI states | Estados da UI |
+| Interactions and events | Interações e eventos |
+| Navigation in and out | Navegação de entrada e saída |
+| Strings and i18n | Textos e i18n |
+| Accessibility | Acessibilidade |
+| Command line | Linha de comando |
+| Messages and delivery | Mensagens e entrega |
+| Schedule | Agendamento |
+| Public API | API pública |
+| Data objects | Objetos de dados |
+| Backlog | Backlog |
+| Class | Classe |
+| Probe | Sonda |
+| Source | Fonte |
+| blocking | bloqueante |
+| resolution | resolução |
+
+The doc's Sources table rows also accept `extração`, `plano` and `tarefas` for `extraction`, `plan` and `tasks`.
+
+Hashes: `upstream_*` values come from `sh "${CLAUDE_SKILL_DIR}/scripts/check.sh" hash <file>`, and `upstream_migration` from `check.sh hash-migration`. `scope_hash` comes from `sh "${CLAUDE_SKILL_DIR}/scripts/check.sh" scope <unit>`. Never compute them by hand.
 
 ## docs/migration/MIGRATION.md
 
 ```markdown
 ---
+toolkit_version: 0.1.0
 source_language:
 source_version:
+source_framework:
 source_repo:
 source_ref:
 source_sha:
@@ -17,10 +59,11 @@ source_snapshot:
 source_root: .
 target_language:
 target_version:
+target_framework:
 target_root: .
 doc_root: docs
-unit_platform: backend | web | mobile
-unit_kind: endpoint | feature | screen
+unit_platform: backend | web | mobile | cli | batch | library | data
+unit_kind: endpoint | feature | screen | job | consumer | command | library | sql | shared
 artifact_language:
 doc_language:
 limit_dispatch: 2
@@ -43,7 +86,10 @@ deadline: none
 
 ## Backlog
 1. <unit-id> | <platform> | <kind> | <entry point> | depends: none | service: <target service from ARCHITECTURE.md, or none>
+2. <unit-id> | <platform> | <kind> | <entry point> | depends: <unit-id>, <unit-id> | service: <service, or none>
 ```
+
+`unit_platform` and `unit_kind` are only the defaults for a Backlog line that leaves its column empty: each unit has its own platform and kind, so one migration may mix platforms (full-stack). `source_framework` and `target_framework` are empty when the language skill alone covers them (`migration-conduct` section 10). Platforms: `backend`, `web`, `mobile`, `cli`, `batch`, `library`, `data`. Kinds: `endpoint` (HTTP operation), `feature`, `screen`, `job`, `consumer`, `command`, `library`, `sql`, `shared` (code that several units reuse: models, auth middleware, schema; the units that reuse it list it in `depends:`). `depends:` names Backlog ids only; `check.sh status` prints `deps UNKNOWN` for an id missing from the Backlog and `deps CYCLE` for a cycle.
 
 ## docs/migration/ARCHITECTURE.md
 
@@ -54,7 +100,7 @@ Written by migration-planner in `architecture` mode, after the backlog and befor
 stage: architecture
 status: draft
 target_architecture: same | new
-upstream_migration: <check.sh hash of MIGRATION.md>
+upstream_migration: <check.sh hash-migration>
 ---
 
 # Target architecture
@@ -94,6 +140,7 @@ upstream_migration: <check.sh hash of MIGRATION.md>
 unit: <unit-id>
 stage: extract
 status: draft
+attempts: 1
 source_sha: <source_sha of MIGRATION.md at extraction time>
 ---
 
@@ -132,6 +179,11 @@ source_sha: <source_sha of MIGRATION.md at extraction time>
 - <symbol or question>: <reason>
 - deferred-capture DC-NNN: <behavior the golden capture settles at build> — `<path>:<line> @<sha7>` (a border behavior, see migration-conduct section 1a)
 
+### PEND-001 <question for the user that the source does not settle>
+- blocking: yes
+- verified: <paths, lines and URLs checked>
+- resolution:
+
 ## Closure checklist
 - [ ] every entry point traced
 - [ ] every unresolved symbol resolved or listed under Gaps
@@ -140,7 +192,10 @@ source_sha: <source_sha of MIGRATION.md at extraction time>
 - [ ] `check.sh cites` passes, quotes included (every rule's snippet is inside its cited range)
 - [ ] every rule has evidence and a quoted snippet
 - [ ] every legacy decision listed under `## Legacy decisions contrary to best practice`, with its evidence, or `none found` with the search that was run
+- [ ] by kind (keep only the line of the unit's kind): `consumer` message contract (fields, format, headers), ack or nack, retry and dead-letter, idempotency; `job` schedule or cron expression with its time zone, overlap and missed runs; `command` arguments and flags with defaults, exit codes, stdout and stderr; `library` public API surface (exported symbols, signatures) and versioning; `sql` procedures, triggers, transactions, isolation and locks; `shared` every unit that uses it and the contract it relies on
 ```
+
+A question that blocks the extraction is a `PEND-` block under `## Gaps`, so it survives `/clear`; the ask flow collects it, and behavior-extractor writes the resolution there with its kind.
 
 ## <unit>/spec.md
 
@@ -149,6 +204,7 @@ source_sha: <source_sha of MIGRATION.md at extraction time>
 unit: <unit-id>
 stage: spec
 status: draft
+attempts: 1
 upstream_extraction: <check.sh hash of extraction.md>
 ---
 
@@ -187,6 +243,7 @@ upstream_extraction: <check.sh hash of extraction.md>
 unit: <unit-id>
 stage: plan
 status: draft
+attempts: 1
 upstream_spec: <check.sh hash of spec.md>
 ---
 
@@ -243,6 +300,7 @@ First pass rule: the layout, the golden paths, the capture and comparison comman
 unit: <unit-id>
 stage: tasks
 status: draft
+attempts: 1
 upstream_spec: <check.sh hash of spec.md>
 upstream_plan: <check.sh hash of plan.md>
 ---
@@ -259,7 +317,7 @@ validation: <command>
 evidence:
 ```
 
-Task status: `pending`, `in_progress`, `done` or `blocked`. Kinds: `capture` records golden output from the source; `setup` prepares the target; `test` writes a failing test; `impl` makes tests pass; `verify` runs the whole gate. `evidence:` is empty until the task is done; then it holds the command and its decisive result.
+Task status: `pending`, `in_progress`, `done`, `blocked` or `withdrawn`. `withdrawn` is set only by a re-plan for a task the new plan no longer needs: it is closed, needs no evidence, leaves the build count (`done=<n>/<total>`), and its id is never reused. Kinds: `capture` records golden output from the source; `setup` prepares the target; `test` writes a failing test; `impl` makes tests pass; `verify` runs the whole gate. `evidence:` is empty until the task is done; then it holds the command and its decisive result.
 
 Granularity: one `test` task per cluster of FR ids, with a table of cases inside it; one `capture` task per corpus of inputs, never one per case. A border capture (plan section Border captures) is one `capture` task whose `spec:` names its deferred id (`DC-NNN`); it runs in build, not before. A task whose validation is `NOT RUN: <reason>` because of a waiver is valid; it is never marked `done`.
 
@@ -271,12 +329,13 @@ unit: <unit-id>
 stage: review
 status: draft
 round: 1
+fix_round: 0
 scope_hash: <check.sh scope <unit>>
 evidence_level: L0 | L1 | L2 | L3
 verify: pass | fail | NOT RUN
 ---
 
-`status: ok` requires `verify: pass` and `evidence_level` L2 or L3; a lower level needs an accepted deviation cited here, and the review states `parity not proven` otherwise.
+`status: ok` requires `verify: pass` and `evidence_level` L2 or L3 (`check.sh` marks L0 or L1 with `status: ok` INVALID); below L2 the status stays `draft` or `blocked` and the review states `parity not proven`. `round` is set by parity-reviewer; `fix_round` is incremented only by the implementer's fix mode, and parity-reviewer keeps it when it rewrites the file.
 
 # <unit-id> review
 
@@ -346,3 +405,5 @@ One row per ADR of the unit; the first cell is the ADR id.
 | tasks | <check.sh hash of tasks.md> |
 | ADR-001 | <check.sh hash of docs/migration/adr/ADR-001-<slug>.md> |
 ```
+
+The sections follow `.claude/agents/doc-writer.md`. A `web` or `mobile` unit adds the UI sections, and a unit of kind `command`, `job`, `consumer`, `library` or `sql` adds `## Command line`, `## Schedule`, `## Messages and delivery`, `## Public API` or `## Data objects` (or their pt-BR alias, Machine headings above). `status: ok` needs the review OK; otherwise the doc is STALE `review-not-ok`.

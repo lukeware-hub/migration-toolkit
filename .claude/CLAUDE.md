@@ -6,12 +6,12 @@ This file takes precedence over `C:\Users\Administrator\.claude\CLAUDE.md` (glob
 
 At the first reply of each session in this project, before any other work:
 
-1. Read the status printed by the SessionStart hook in this context (configured in `.claude/settings.local.json`). If it is not in this context, run `sh .claude/skills/migrate/scripts/check.sh status` from the project root.
-2. A migration is in progress when the `project` line is not `MISSING` and at least one unit has a `doc` line other than `OK`. Then do not run `gh-check`; report each unit's state in a short list and wait for the user's instruction. Do not dispatch any stage on your own.
+1. Read the status printed by the SessionStart hook in this context (configured in `.claude/settings.json`, on startup, resume and clear). If it is not in this context, run `sh .claude/skills/migrate/scripts/check.sh status` from the project root.
+2. A migration is in progress when the `project` line is not `MISSING` and at least one unit has a `doc` line other than `OK`. Then do not run `gh-check`; report each unit's state in a short list (and the `toolkit OUTDATED` line, if any, with the hint `/migrate upgrade`) and wait for the user's instruction. Do not dispatch any stage on your own.
 3. Otherwise (`project MISSING`, `units NONE`, or every unit's `doc` is `OK`), this is a first session with no migration in progress. Run the `gh-check` skill first; if `gh` is missing or not authenticated, alert the user in pt-BR with the fix it gives. Then read `.claude/skills/migrate/references/help.md` and show its content verbatim first (same output as `/migrate help`; the skill is user-invoked only, so print the file yourself instead of invoking it). Then ask the user in one message for:
    - the source repository (local path or URL);
    - the tag to migrate (or branch or commit);
-   - the unit(s) to migrate and their platform (`backend`, `web` or `mobile`), in one of these forms: a backend HTTP operation (method + path, for example `POST /v1/users`, which becomes the unit id `post-v1-users`); a screen or feature of a web or mobile frontend (route or screen file, for example `src/app/checkout/payment/page.tsx` or `lib/screens/checkout_payment.dart`, which becomes the unit id `checkout-payment`); or a collection (Postman, OpenAPI or Apidog export for backend, Figma or storyboard for frontend), used only to list operations or screens and names, with secrets redacted.
+   - the unit(s) to migrate and their platform (`backend`, `web`, `mobile`, `cli`, `batch`, `library` or `data`; one migration may mix them), in one of these forms: a backend HTTP operation (method + path, for example `POST /v1/users`, which becomes the unit id `post-v1-users`); a screen or feature of a web or mobile frontend (route or screen file, for example `src/app/checkout/payment/page.tsx` or `lib/screens/checkout_payment.dart`, which becomes the unit id `checkout-payment`); a command, job, message consumer, library module or SQL object, by its file or name; or a collection (Postman, OpenAPI or Apidog export for backend, Figma or storyboard for frontend), used only to list operations or screens and names, with secrets redacted.
    Ask only for what `docs/migration/MIGRATION.md` does not already give.
 4. Do not run the intake yourself. Tell the user the answers and ask them to type `/migrate init` with them: the skill is user-invoked only, and its `allowed-tools` and rules apply only when it runs. The intake then asks for whatever is still missing.
 
@@ -27,9 +27,9 @@ At the first reply of each session in this project, before any other work:
 
 ## Toolkit
 
-- Commands: `/migrate init`, `/migrate <unit>`, `/migrate status`, `/migrate ask [unit]`.
+- Commands: `/migrate help`, `/migrate init`, `/migrate status`, `/migrate architecture`, `/migrate upgrade`, `/migrate ask [unit]`, `/migrate <unit>`, `/migrate <unit> <stage>`.
 - Agents (alias): behavior-extractor (Eduardo), spec-writer (Sofia), migration-planner (Paula), task-decomposer (Tiago), implementer (Isabela), parity-reviewer (Rafael), doc-writer (Daniela). Dispatch them through `/migrate`; call one directly only when the user asks for it, by name or alias.
-- Language skills: golang, java, python, nodejs, typescript, javascript, dotnet, rust, flutter. Load the skill for the source language or the target language.
+- Language skills: golang, java, python, nodejs, typescript, javascript, dotnet, rust, flutter, kotlin, swift, react, react-native, vue, angular, and the fallback generic-language for any language or framework without its own skill. Load the skill for the source language or the target language.
 - Human docs (pt-BR, not loaded by agents): `.claude/docs/README.md`.
 
 ## Run configuration

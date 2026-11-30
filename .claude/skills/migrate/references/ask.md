@@ -4,9 +4,10 @@ Read this for `/migrate ask`, and when a stage stops with `user: <question>` or 
 
 ## 1. Collect the open decisions
 
-- Run `status` (all units, or the unit named). Each unit with a BLOCKED spec has an open blocking decision.
-- Read the `PEND-` blocks in `spec.md` with an empty `resolution`, and the `ID-` blocks in `plan.md` with `status: proposed`.
-- Add each `user: <question>` returned by a worker in this session.
+- Run `status` (all units, or the unit named). Each unit with a BLOCKED extract or spec has an open blocking decision.
+- Read the `PEND-` blocks with an empty `resolution` in `extraction.md` (under `## Gaps`) and in `spec.md`, and the `ID-` blocks with `status: proposed` in `plan.md` and in `docs/migration/ARCHITECTURE.md`. In a unit artifact, read only those blocks, with `check.sh show <unit> <extract|spec|plan> <id>...`.
+- Add each `user: <question>` returned by a worker in this session. The artifacts keep the questions, so after `/clear` the blocks above are the full list.
+- A stage BLOCKED by `limit_dispatch`, `limit_review_rounds` or `limit_fix_rounds`, and a `deps CYCLE` or `deps UNKNOWN` line, are reported to the user as they are: raising a limit or fixing the Backlog is the user's edit, never yours.
 
 ## 2. Classify each open decision first
 
@@ -42,7 +43,8 @@ Running the source to answer a fact is allowed only from a copy outside the snap
   - `default by conduct rule <n>, reversible, <date>` for a conduct default;
   - `fact: <evidence>` for a fact.
 - The orchestrator never writes an artifact and never decides a user choice itself. It hands the owner the resolutions it was given, and the owner cites them.
-- A user answer to a question that behavior-extractor raised: dispatch behavior-extractor once with the answer quoted and tagged with its kind. It records the answer in `extraction.md` and sets the status again. Then run `status`.
+- A user answer to a question that behavior-extractor raised (a `PEND-` in `extraction.md`): dispatch behavior-extractor once with the answer quoted and tagged with its kind. It writes the `resolution:` of that PEND in `extraction.md` and sets the status again. Then run `status`.
+- A freeze answer (re-plan or keep frozen, `stages.md`): on re-plan, dispatch task-decomposer in mode `replan` with the answer quoted, then resume the stage loop; on keep frozen, stop the unit.
 
 ## 6. Resume
 
