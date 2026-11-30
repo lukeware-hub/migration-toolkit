@@ -105,6 +105,14 @@ Run each command in the project root and report its real output. A gate that did
 - Relying on a runtime-specific behavior (Hermes or JavaScriptCore) that the source does not specify.
 - Testing internal state instead of what the user sees: RNTL is built around user-visible behavior ("The more your tests resemble how your software is used, the more confidence they can give you") (https://callstack.github.io/react-native-testing-library/docs/start/intro).
 
+## Version deltas (older source lines)
+
+Read this section only when the source's React Native version (the `react-native` dependency in `package.json`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- React Native 0.70: Hermes is the default engine (https://reactnative.dev/blog/2022/09/05/version-070). A source below 0.70 may run on JavaScriptCore; check its build files.
+- React Native 0.76: the New Architecture is enabled by default (https://reactnative.dev/blog/2024/10/23/the-new-architecture-is-here).
+- Upgrade steps between two versions: https://react-native-community.github.io/upgrade-helper/.
+
 ## Library registry
 
 - Registry: npm, https://www.npmjs.com/. Before adding a package, check the React Native version first. Then open the package page and its official docs, and confirm: latest version, compatibility with the pinned React Native version, supported platforms, license, and last publish.

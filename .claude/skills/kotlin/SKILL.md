@@ -99,6 +99,14 @@ Run each command in the project root and report its real output. A gate that did
 - `Int` used for values that can exceed 2^31 - 1 without a check.
 - `derivedStateOf` used for a simple combination of two values; the page calls that overhead (https://developer.android.com/develop/ui/compose/side-effects).
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Kotlin version (the Kotlin plugin in `build.gradle.kts` or `libs.versions.toml`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Kotlin 1.5: `lowercase()` and `uppercase()` are locale-agnostic; the older `toLowerCase()` and `toUpperCase()` use the default locale and are deprecated (https://kotlinlang.org/docs/whatsnew15.html).
+- Kotlin 2.0: the K2 compiler is stable and default (https://kotlinlang.org/docs/whatsnew20.html). The Compose compiler moved into the Kotlin repository and is applied with the Compose Compiler Gradle plugin (https://developer.android.com/develop/ui/compose/compiler).
+- Other changes by release: https://kotlinlang.org/docs/whatsnew.html (the What's new index).
+
 ## Library registry
 
 - Official registry for Android libraries: Google Maven, https://maven.google.com, and the Android developer pages for each artifact. Maven Central holds Kotlin and kotlinx artifacts (https://central.sonatype.com).

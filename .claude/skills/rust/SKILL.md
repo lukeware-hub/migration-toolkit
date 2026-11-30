@@ -141,6 +141,14 @@ Record each command with its exit code and the output line that decides the resu
 - `let _ =` on a `Result` that carries a failure the source reports.
 - Regenerating a golden file from the port's output and calling the test passed.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Rust version (`rust-version` or `edition` in `Cargo.toml`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Rust 1.45: an `as` cast from float to integer saturates, and NaN becomes 0 (https://blog.rust-lang.org/2020/07/16/Rust-1.45.0.html). Before 1.45 an out-of-range cast was undefined behavior.
+- Edition 2021 (Rust 1.56): closures capture disjoint fields, and `array.into_iter()` iterates by value (https://doc.rust-lang.org/edition-guide/rust-2021/index.html). Drop order of captured values can change.
+- Edition 2024 (Rust 1.85): read the Edition Guide for the changes that touch the source (https://doc.rust-lang.org/edition-guide/rust-2024/index.html).
+
 ## Library registry
 
 - Registry: crates.io, https://crates.io/ (crate pages show versions, `rust-version` (MSRV), features, license, and the last publish date).

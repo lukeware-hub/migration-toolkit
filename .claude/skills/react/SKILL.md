@@ -125,6 +125,28 @@ export default function Counter() {
 - Using `params` or `searchParams` without `await` on the version that makes them Promises.
 - A test that queries by class name or test id when a role or label exists (https://testing-library.com/docs/guide-which-query).
 
+## Quality gate
+
+Run each command in the project root and report its real output. A gate that did not run is not a pass. The scripts in the project's `package.json` take precedence when they exist. Not verified offline: the exit-code behavior of each command. Details: references/testing-and-tooling.md, Gate commands.
+
+1. Type check: `npx tsc --noEmit` reports no error.
+2. Lint: the project's `lint` script reports no error.
+3. Format: the project's `format:check` script, or `npx prettier --check .`, reports no file.
+4. Unit and component tests: the project's `test` script, or `npx vitest run` / `npx jest`; every test passes.
+5. End-to-end: `npx playwright test`; every test passes.
+6. Build: `npx next build` completes with no error.
+
+- Run every gate, even when the first one fails. Report each command, its exit code and the line that decides the result.
+
+## Version deltas (older source lines)
+
+Read this section only when the source's React or Next.js version (`react` and `next` in `package.json`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- React 18: updates are batched automatically, also inside promises, timeouts and native event handlers (https://react.dev/blog/2022/03/29/react-v18). Before 18 only updates inside React event handlers were batched, so a source below 18 can render more intermediate states.
+- React 19: `propTypes` checks and `defaultProps` for function components are removed, and `ref` is a prop for function components (https://react.dev/blog/2024/04/25/react-19-upgrade-guide).
+- Next.js 15: `fetch` requests, `GET` Route Handlers and the client router cache are no longer cached by default, and `params`, `searchParams`, `cookies()` and `headers()` are async (https://nextjs.org/blog/next-15).
+- Next.js 16: the `middleware` file convention is renamed `proxy` (section 1).
+
 ## Library registry
 
 - Registry: npm, https://www.npmjs.com/. Not verified offline: the package page layout.

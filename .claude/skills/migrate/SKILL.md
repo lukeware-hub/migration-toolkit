@@ -2,8 +2,8 @@
 name: migrate
 description: "Orchestrates a code migration between two languages, one unit at a time. Sets up the project (init), reports the state of every unit (status), answers pending decisions (ask), and runs a unit through extraction, spec, plan, tasks, build, review and documentation. Runs only when the user types /migrate."
 disable-model-invocation: true
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 argument-hint: "[help | init | status | architecture | ask [unit] | <unit> [extract|spec|plan|tasks|build|review|doc]]"
 allowed-tools: "Bash(sh ${CLAUDE_SKILL_DIR}/scripts/check.sh *), Bash(git clone --no-checkout *), Bash(git -C * checkout --detach *), Bash(git -C * rev-parse HEAD)"
 ---

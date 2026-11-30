@@ -134,6 +134,14 @@ Run each command in the project root and report its real output. A gate that did
 - Global stores used for state that belongs to one component.
 - Router guards that call `next()` more than once.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Vue version (`vue` in `package.json`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Vue 2 to Vue 3: filters are removed, `v-model` on components uses `modelValue` and `update:modelValue`, and other breaking changes apply (https://v3-migration.vuejs.org/). Vue 2 reached end of life on 2023-12-31 (section 1).
+- Vue 3.4: `defineModel` is stable (https://blog.vuejs.org/posts/vue-3-4).
+- Vue 3.5: reactive props destructure is stable (https://blog.vuejs.org/posts/vue-3-5).
+
 ## Library registry
 
 - Registry: npm, https://www.npmjs.com/. Check the package page, the version, the peer dependencies (`vue`), the license and the last publish.

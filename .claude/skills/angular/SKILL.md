@@ -88,6 +88,15 @@ Run each command in the project root and report its real output. A gate that did
 - Using `any` on form values to skip the typed forms check.
 - Hard-coding route paths in templates instead of the router API the project already uses.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Angular version (`@angular/core` in `package.json`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Angular 16: signals are introduced (https://angular.dev/guide/signals).
+- Angular 17: built-in control flow (`@if`, `@for`, `@switch`) (https://angular.dev/guide/templates/control-flow). Older sources use `*ngIf` and `*ngFor`.
+- Angular 19: components, directives and pipes are standalone by default (https://angular.dev/update-guide). A source below 19 that omits `standalone` declares them in an `NgModule`.
+- Upgrade steps between two versions: https://angular.dev/update-guide.
+
 ## Library registry
 
 - Registry: npm, https://www.npmjs.com/. Check the Angular peer dependency, the supported Angular version range and the license before adding a package.

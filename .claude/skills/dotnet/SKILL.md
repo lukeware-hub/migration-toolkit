@@ -84,9 +84,9 @@ Practice for C# code that runs on .NET. The baseline is .NET 10 LTS with C# 14. 
 - Golden tests: compare parsed values, and load the expected output from a file written from the source. Never write the expected file from the target's output. (Practice.)
 - Pin the culture in tests that touch culture-sensitive code. The docs show the pattern `Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");`.
 
-## 8. Quality gate (exact commands)
+## 8. Quality gate
 
-Run each command, read its result, and report the real output. A gate that did not run is not a pass.
+Exact commands. Run each command, read its result, and report the real output. A gate that did not run is not a pass.
 
 1. `dotnet --version`: prints the SDK version the `dotnet` commands use. `global.json` can change it. Expect `10.0.x`.
 2. `dotnet build -warnaserror`: `-warnAsError` with no value turns every warning into an error. Switch names are not case-sensitive, and `dotnet build` passes MSBuild switches through. Pass: no errors and no warnings. The exit code of a failed build: verify before use.
@@ -127,6 +127,16 @@ Run each command, read its result, and report the real output. A gate that did n
 - Treating `string?` as a run-time check.
 - A struct with non-nullable reference fields created with `default`.
 - `DateTime.Now` in output that must be the same on every machine.
+
+## Version deltas (older source lines)
+
+Read this section only when the source's .NET version (`<TargetFramework>` of the `.csproj`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- .NET Core 3.0: floating-point parsing and formatting follow IEEE 754-2008, so `ToString()` and `Parse` of some `double` values differ from .NET Framework and older .NET Core (https://devblogs.microsoft.com/dotnet/floating-point-parsing-and-formatting-improvements-in-net-core-3-0/).
+- .NET 5: on Windows, globalization uses ICU instead of NLS, which can change culture-sensitive string comparison and sorting (https://learn.microsoft.com/en-us/dotnet/core/extensions/globalization-icu).
+- C# 8: nullable reference types are opt-in with `<Nullable>enable</Nullable>` (https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types).
+- .NET 9: floating-point to integer conversions saturate on x86/x64 (https://learn.microsoft.com/en-us/dotnet/core/compatibility/jit/9.0/fp-to-integer). An out-of-range cast on an older runtime can give another value.
+- .NET Framework (4.x) is a different runtime. Its behavior is not stated from this skill.
 
 ## Library registry
 

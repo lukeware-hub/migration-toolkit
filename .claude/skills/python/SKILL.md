@@ -124,6 +124,17 @@ Run each command, read its result, and report the real output. A gate that did n
 - `ZoneInfo` on Windows without `tzdata`.
 - `open()` without `encoding=` in code that runs on more than one Python version.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Python version (`requires-python` or the runtime it pins) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- 3.7: dict insertion order is an official part of the language (https://docs.python.org/3/whatsnew/3.7.html). A source on 3.6 or older relies on an implementation detail, or on none.
+- 3.9: `zoneinfo` joins the standard library (PEP 615, https://docs.python.org/3/whatsnew/3.9.html). Older sources use a third-party time zone package; read its version in the lockfile.
+- 3.10: structural pattern matching, `match` and `case` (PEP 634, https://docs.python.org/3/whatsnew/3.10.html).
+- 3.11: conversion between `int` and decimal `str` above a digit limit raises `ValueError` (https://docs.python.org/3/library/stdtypes.html#int-max-str-digits). The page lists the patch releases of older lines that also got the limit; read it before a parity claim on very large integers.
+- 3.12: `datetime.datetime.utcnow()` and `utcfromtimestamp()` are deprecated (https://docs.python.org/3/whatsnew/3.12.html).
+- 3.15: the default encoding of `open()` is UTF-8 (PEP 686; section 6). Before 3.15 it is the locale encoding.
+
 ## Library registry
 
 - Registry: https://pypi.org/ (project pages list the release history, `Requires-Python`, license and the wheel files).
