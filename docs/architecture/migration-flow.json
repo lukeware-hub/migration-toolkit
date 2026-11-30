@@ -1,0 +1,297 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Migration-Toolkit: how one unit is migrated",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "planning",
+        "label": "Plan a unit",
+        "focus": [
+          "dev",
+          "orchestrator",
+          "extract",
+          "spec",
+          "plan",
+          "tasks"
+        ],
+        "note": "extract, spec, plan and tasks run in order until the unit is READY."
+      },
+      {
+        "id": "delivery",
+        "label": "Build, review, doc",
+        "focus": [
+          "tasks",
+          "build",
+          "review",
+          "doc"
+        ],
+        "note": "The build runs only when asked; review and fix rounds repeat until no finding is open."
+      },
+      {
+        "id": "gates",
+        "label": "Gates and status",
+        "focus": [
+          "orchestrator",
+          "checksh",
+          "ask",
+          "dashboard"
+        ],
+        "note": "check.sh is the only source of states; open questions stop the unit for the user."
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "people",
+      "label": "Developer and outputs"
+    },
+    {
+      "id": "control",
+      "label": "Orchestrator and gates"
+    },
+    {
+      "id": "planning",
+      "label": "Planning agents"
+    },
+    {
+      "id": "delivery",
+      "label": "Tasks and delivery agents"
+    }
+  ],
+  "phases": [
+    {
+      "id": "setup",
+      "label": "Set up",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "plan_phase",
+      "label": "Plan (to READY)",
+      "fromCol": 1,
+      "toCol": 3,
+      "variant": "emphasis"
+    },
+    {
+      "id": "deliver_phase",
+      "label": "Build and prove parity",
+      "fromCol": 4,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "dev",
+    "orchestrator",
+    "extract",
+    "spec",
+    "plan",
+    "tasks",
+    "build",
+    "review",
+    "doc"
+  ],
+  "nodes": [
+    {
+      "id": "dev",
+      "lane": "people",
+      "col": 0,
+      "type": "external",
+      "label": "Developer",
+      "sublabel": "/migrate init, /migrate <unit>",
+      "width": 150
+    },
+    {
+      "id": "ask",
+      "lane": "people",
+      "col": 2,
+      "type": "security",
+      "label": "/migrate ask",
+      "sublabel": "answer blocking PENDs",
+      "width": 150
+    },
+    {
+      "id": "dashboard",
+      "lane": "control",
+      "col": 5,
+      "type": "frontend",
+      "label": "migrate-dashboard",
+      "sublabel": "pane + status line",
+      "width": 150
+    },
+    {
+      "id": "orchestrator",
+      "lane": "control",
+      "col": 0,
+      "type": "backend",
+      "label": "/migrate loop",
+      "sublabel": "one worker at a time",
+      "width": 150
+    },
+    {
+      "id": "checksh",
+      "lane": "control",
+      "col": 2,
+      "type": "security",
+      "label": "check.sh",
+      "sublabel": "status, dashboard, upgrade",
+      "tag": "only source of states",
+      "width": 150
+    },
+    {
+      "id": "extract",
+      "lane": "planning",
+      "col": 1,
+      "type": "backend",
+      "label": "extract",
+      "sublabel": "behavior-extractor",
+      "width": 140
+    },
+    {
+      "id": "spec",
+      "lane": "planning",
+      "col": 2,
+      "type": "backend",
+      "label": "spec",
+      "sublabel": "spec-writer",
+      "width": 140
+    },
+    {
+      "id": "plan",
+      "lane": "planning",
+      "col": 3,
+      "type": "backend",
+      "label": "plan",
+      "sublabel": "migration-planner + ADR",
+      "width": 150
+    },
+    {
+      "id": "tasks",
+      "lane": "delivery",
+      "col": 3,
+      "type": "backend",
+      "label": "tasks",
+      "sublabel": "task-decomposer",
+      "width": 140
+    },
+    {
+      "id": "build",
+      "lane": "delivery",
+      "col": 4,
+      "type": "backend",
+      "label": "build",
+      "sublabel": "implementer, test first",
+      "width": 150
+    },
+    {
+      "id": "review",
+      "lane": "delivery",
+      "col": 5,
+      "type": "security",
+      "label": "review",
+      "sublabel": "parity-reviewer",
+      "width": 140
+    },
+    {
+      "id": "doc",
+      "lane": "people",
+      "col": 5,
+      "type": "database",
+      "label": "doc",
+      "sublabel": "doc-writer",
+      "width": 140
+    }
+  ],
+  "edges": [
+    {
+      "id": "start",
+      "from": "dev",
+      "to": "orchestrator",
+      "label": "command"
+    },
+    {
+      "id": "dispatch",
+      "from": "orchestrator",
+      "to": "extract",
+      "label": "dispatch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e-s",
+      "from": "extract",
+      "to": "spec"
+    },
+    {
+      "id": "s-p",
+      "from": "spec",
+      "to": "plan"
+    },
+    {
+      "id": "p-t",
+      "from": "plan",
+      "to": "tasks"
+    },
+    {
+      "id": "ready",
+      "from": "tasks",
+      "to": "build",
+      "label": "READY",
+      "variant": "emphasis"
+    },
+    {
+      "id": "b-r",
+      "from": "build",
+      "to": "review"
+    },
+    {
+      "id": "r-d",
+      "from": "review",
+      "to": "doc",
+      "label": "review OK",
+      "variant": "emphasis"
+    },
+    {
+      "id": "states",
+      "from": "orchestrator",
+      "to": "checksh",
+      "label": "read states",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "pend",
+      "from": "checksh",
+      "to": "ask",
+      "label": "NEEDS: user",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "tsv",
+      "from": "checksh",
+      "to": "dashboard",
+      "label": "dashboard TSV",
+      "variant": "dashed",
+      "role": "async"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Rules every stage follows",
+      "items": [
+        "Every fact cites path:line @sha7 at the pinned commit; legacy behavior wins over best practice"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "States per stage",
+      "items": [
+        "MISSING, DRAFT, BLOCKED, INVALID, STALE, OK; upstream hashes make downstream STALE"
+      ]
+    }
+  ]
+}

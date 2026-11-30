@@ -165,6 +165,15 @@ Run each command in the project root and report its real output. A gate that did
 - A `MethodChannel` name or method string typed differently from the source; the mismatch fails only at runtime.
 - Navigating after `await` without a `mounted` or `context.mounted` check.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Dart or Flutter version (`environment:` of `pubspec.yaml`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Dart 2.12: sound null safety is introduced; before it, any variable can hold null (https://dart.dev/null-safety).
+- Dart 3.0: null safety is mandatory, and records and patterns are added (https://dart.dev/resources/language/evolution). A source below 2.12 does not build on Dart 3.
+- Flutter 3.16: `useMaterial3` defaults to true, which changes default colors, sizes and typography (https://docs.flutter.dev/release/breaking-changes/material-3-default). A source below 3.16 renders Material 2 unless it opts in.
+- Other breaking changes by release: https://docs.flutter.dev/release/breaking-changes.
+
 ## Library registry
 
 - Registry: pub.dev, https://pub.dev/ (package pages show versions, the SDK constraint, pub points, likes, license and the platform support).

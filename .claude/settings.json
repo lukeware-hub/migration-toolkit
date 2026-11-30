@@ -1,13 +1,14 @@
 {
-  "enabledPlugins": {
-    "claude-mem@thedotmack": false,
-    "superpowers@claude-plugins-official": false,
-    "andrej-karpathy-skills@karpathy-skills": false
+  "permissions": {
+    "allow": [
+      "Bash(sh .claude/skills/migrate/scripts/check.sh:*)",
+      "Bash(sh .claude/skills/migrate/scripts/check.sh *)"
+    ]
   },
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup",
+        "matcher": "startup|resume|clear",
         "hooks": [
           {
             "type": "command",

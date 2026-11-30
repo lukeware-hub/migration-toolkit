@@ -103,6 +103,14 @@ Run each command, read its result, and report the real output. A gate that did n
 - A global `fetch` patch in a test instead of an injected function.
 - A `setInterval` without a matching clear.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Node.js version (`engines.node` or `.nvmrc`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Node.js 18: a global `fetch` and the `node:test` module are added, both experimental in that line (https://nodejs.org/en/blog/announcements/v18-release-announce).
+- Node.js 20: the test runner is stable (https://nodejs.org/en/blog/announcements/v20-release-announce).
+- A source on an end-of-life line: read the release schedule (https://github.com/nodejs/release#release-schedule) and the changelog of that line before any claim about its runtime.
+
 ## Library registry
 
 - Registry: https://www.npmjs.com/ (package pages show versions, `engines`, license, maintainers and last publish date).

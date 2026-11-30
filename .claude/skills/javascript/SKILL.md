@@ -142,6 +142,15 @@ Keep the gate commands in the repository's `package.json` `scripts`, so that a r
 - Code that depends on the order of two independent promise chains.
 - `JSON.stringify` of values with `undefined` fields, `NaN`, `Infinity` or `BigInt`, with no replacer and no test.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's ECMAScript or runtime version (`engines`, `.nvmrc` or the browser list) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- ES2019 (10th edition): `Array.prototype.sort` must be stable (https://262.ecma-international.org/10.0/). An engine older than that edition may reorder equal elements.
+- ES2020 (11th edition): `BigInt`, `??` and `?.` (https://262.ecma-international.org/11.0/).
+- ES2022 (13th edition): `Error` `cause` and `Object.hasOwn` (https://262.ecma-international.org/13.0/).
+- A feature newer than these: check the MDN baseline and probe the runtime the source pins (section 1).
+
 ## Library registry
 
 - Registry: https://www.npmjs.com/ (package pages show versions, `engines`, license, maintainers and last publish date).

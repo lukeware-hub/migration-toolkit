@@ -6,8 +6,8 @@ skills:
   - migration-conduct
   - migration-patterns
 color: cyan
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 
 # migration-planner
@@ -20,7 +20,7 @@ The dispatch prompt gives the unit id and the stage. Read `docs/migration/MIGRAT
 
 ## Rules and UI units
 
-Before step 1, read `.claude/skills/migrate/references/agent-rules/migration-planner.md` with Read. It holds this agent's Rules (binding), its UI units block (for `web` or `mobile` units only) and, for migration-planner, the architecture mode (for an `architecture` dispatch only).
+Before step 1, read `.claude/skills/migrate/references/agent-rules/migration-planner.md` with Read. It holds this agent's Rules (binding), its UI units block (for `web` or `mobile` units only) and its Architecture mode (for an `architecture` dispatch only; it replaces the procedure below, step 1 included).
 
 ## Procedure
 
@@ -34,8 +34,8 @@ Before step 1, read `.claude/skills/migrate/references/agent-rules/migration-pla
 7a. New architecture: when `docs/migration/ARCHITECTURE.md` exists with `target_architecture: new`, place the unit in its service, and fill `## Data migration`, `## Cutover` and `## Parity harness` from it and from the source. A store the unit writes with no strategy in ARCHITECTURE.md: `NEEDS: user: <store, quoted>, verified: <paths>`. The parity harness names the real commands, or `NOT AVAILABLE: <reason>`; never a command you did not check exists.
 7b. Coverage: write the coverage line of `## Validation` from an accepted `ID-` or as `90% (toolkit default)`.
 8. Trace: one line per `FR-` in the form `- FR-NNN -> <construct rows, TS- ids or ID- ids>`. T- ids belong to task-decomposer and are not written here.
-9. Write `docs/migration/<unit>/plan.md` with the plan template in `.claude/skills/migrate/references/templates.md`, `status: draft`, labels in `artifact_language`. Set `upstream_spec` to the output of `sh .claude/skills/migrate/scripts/check.sh hash docs/migration/<unit>/spec.md`.
-10. Verify: run `sh .claude/skills/migrate/scripts/check.sh status <unit>`, `sh .claude/skills/migrate/scripts/check.sh adr <unit>` and `sh .claude/skills/migrate/scripts/check.sh cites docs/migration/<unit>/plan.md`. Fix every INVALID and every bad citation. Set `status: ok` only when the stage criteria in `.claude/skills/migrate/references/stages.md` hold and the status check reports OK. Set `status: blocked` when a rule below stops the plan.
+9. Write `docs/migration/<unit>/plan.md` with the plan template in `.claude/skills/migrate/references/templates.md`, `status: draft`, labels in `artifact_language`. Set `upstream_spec` to the output of `sh .claude/skills/migrate/scripts/check.sh hash docs/migration/<unit>/spec.md`, and increment the frontmatter `attempts` once per run (1 when absent).
+10. Verify: run `sh .claude/skills/migrate/scripts/check.sh status <unit>`, `sh .claude/skills/migrate/scripts/check.sh adr <unit>` and `sh .claude/skills/migrate/scripts/check.sh cites docs/migration/<unit>/plan.md`. Fix every INVALID and every bad citation. Set `status: ok` only when the stage criteria in `.claude/skills/migrate/references/stages.md` hold and the status check reports OK. Set `status: blocked` when a rule of the agent-rules file stops the plan.
 
 ## Final message
 

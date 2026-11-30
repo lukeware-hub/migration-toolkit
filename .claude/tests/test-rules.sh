@@ -33,7 +33,8 @@ target_language: nodejs
 target_version: 22
 target_root: .
 doc_root: docs
-unit_kind: module
+unit_kind: endpoint
+toolkit_version: 0.1.0
 artifact_language: pt-BR
 doc_language: pt-BR
 limit_dispatch: 2
@@ -43,7 +44,7 @@ limit_fix_rounds: 2
 # Migração
 
 ## Backlog
-- round-price
+1. round-price | backend | endpoint | src/pricing.py | depends: none | service: none
 EOF
   printf 'export function roundPrice(a) { return a }\n' > "$P/src/round.js"
   printf 'console.log("test")\n' > "$P/test/round.test.js"
@@ -162,7 +163,7 @@ unit: round-price
 stage: review
 status: ok
 round: 1
-evidence_level: L1
+evidence_level: L2
 verify: pass
 scope_hash: $SC
 ---
@@ -193,12 +194,27 @@ EOF
   [ "$D" = missing-extract ] && rm -f "$EX"
   if [ "$D" = crlf ]; then
     for f in "$P/docs/migration/MIGRATION.md" "$EX" "$SP" "$PL" "$TK" "$RV" "$DOC"; do
-      [ -f "$f" ] && sed 's/$/\r/' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      [ -f "$f" ] && awk '{ printf "%s\r\n", $0 }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
     done
   fi
 }
 
-run() { echo "=== $1"; cd "$F/proj" && sh "$CHK" status round-price; cd "$F" || exit 1; }
-gen none; run "valid unit (must be all OK)"
-gen none; EX="$F/proj/docs/migration/round-price/extraction.md"; sed -i 's/quantize to 0.01 with ROUND_HALF_EVEN. Evidence: .*$/quantize to 0.01 with ROUND_HALF_EVEN. Evidence: none./' "$EX"; run "BR without citation (expect extract INVALID no-evidence-BR-ROUND-002)"
-gen none; SP="$F/proj/docs/migration/round-price/spec.md"; sed -i 's/- Source: BR-ROUND-002/- Note: see BR-ROUND-002/' "$SP"; run "FR without Source line (expect spec INVALID no-source-FR-002)"
+PASS=0; FAIL=0
+# run <name> <expected>: the status output of the scenario holds the expected text
+run() {
+  out=$(cd "$F/proj" && sh "$CHK" status round-price 2>&1); cd "$F" || exit 1
+  if printf '%s\n' "$out" | grep -qF -- "$2"; then PASS=$((PASS + 1)); echo "ok    $1"
+  else FAIL=$((FAIL + 1)); echo "FAIL  $1: expected [$2]"; printf '%s\n' "$out" | sed 's/^/      | /'; fi
+}
+# edit <file> <awk program>: rewrite a file in place without GNU sed -i
+edit() { awk "$2" "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }
+gen none; run "valid unit (all OK)" "round-price ready YES"
+gen none; EX="$F/proj/docs/migration/round-price/extraction.md"
+edit "$EX" '{ if (index($0, "quantize to 0.01 with ROUND_HALF_EVEN. Evidence: ") > 0) { sub(/Evidence: .*$/, "Evidence: none.") } print }'
+run "BR without citation" "no-evidence-BR-ROUND-002"
+gen none; SP="$F/proj/docs/migration/round-price/spec.md"
+edit "$SP" '{ sub(/- Source: BR-ROUND-002/, "- Note: see BR-ROUND-002"); print }'
+run "FR without Source line" "no-source-FR-002"
+echo "----"
+echo "pass=$PASS fail=$FAIL"
+[ "$FAIL" -eq 0 ]

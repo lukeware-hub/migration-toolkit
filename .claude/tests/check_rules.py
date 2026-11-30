@@ -3,7 +3,7 @@
 Usage: check_rules.py <claude dir>. Exit 0 when every applicable rule has its evidence, 1 otherwise.
 A rule is applied when the file holds one of the listed phrases (case-insensitive). Phrases are the
 wording the prompts use, so a missing phrase means the prompt does not state the rule."""
-import glob, os, sys
+import glob, os, re, sys
 
 root = sys.argv[1]
 
@@ -38,7 +38,8 @@ MATRIX = {
     10: {a: ["rule 10", "Legacy fidelity"] for a in AG},
     12: {a: ["rule 12", "Productivity"] for a in AG},
 }
-LANG = ["golang", "java", "python", "nodejs", "typescript", "javascript", "dotnet", "rust", "flutter"]
+LANG = ["golang", "java", "python", "nodejs", "typescript", "javascript", "dotnet", "rust", "flutter",
+        "kotlin", "swift", "react", "react-native", "vue", "angular", "generic-language"]
 
 gaps = []
 print("rule  " + " ".join(f"{a[:9]:>9}" for a in AG))
@@ -66,12 +67,23 @@ print(f"language skills: {len(LANG)} checked for rule 1 (Sources with URLs)")
 
 # Library research: each language skill names its registry, and the agents that add libraries
 # point to the shared procedure in migration-conduct/references/library-research.md.
-REGISTRY = ["pkg.go.dev", "pypi.org", "npmjs.com", "central.sonatype.com", "nuget.org", "crates.io", "pub.dev"]
+REGISTRY = ["pkg.go.dev", "pypi.org", "npmjs.com", "central.sonatype.com", "nuget.org", "crates.io", "pub.dev",
+            "maven.google.com", "swiftpackageindex.com", "packagist.org", "rubygems.org", "hex.pm"]
 for s in LANG:
     path = os.path.join(root, "skills", s, "SKILL.md")
     text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
     if "## Library registry" not in text or not any(r in text for r in REGISTRY):
         gaps.append(f"library research skill {s}: needs '## Library registry' with its registry URL")
+# Each language skill has a quality gate and the deltas for older source lines (conduct section 10).
+# The gate heading may keep its section number: "## 8. Quality gate" or "## Quality gate".
+for s in LANG:
+    path = os.path.join(root, "skills", s, "SKILL.md")
+    text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    if not re.search(r"(?m)^## (?:\d+\. )?Quality gate$", text):
+        gaps.append(f"quality gate skill {s}: needs a '## Quality gate' section")
+    if not re.search(r"(?m)^## Version deltas\b", text):
+        gaps.append(f"version deltas skill {s}: needs a '## Version deltas' section")
+print(f"language skills: {len(LANG)} checked for Library registry, Quality gate and Version deltas")
 for a in ["migration-planner"]:
     if "library-research" not in agent_text(a):
         gaps.append(f"library research agent {a}: must point to references/library-research.md")

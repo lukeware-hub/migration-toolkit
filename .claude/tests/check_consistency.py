@@ -73,14 +73,16 @@ sec12 = conduct.split("## 12.")[1].split("## 13.")[0] if "## 12." in conduct els
 for key in ["Result", "Written", "Checks", "Skills", "Open", "NEEDS"]:
     check(f"message key {key}: section 12", f"{key}:" in sec12 or f"`{key}:`" in sec12, "absent from section 12")
 
-# 6. language skills: CLAUDE.md lists nine, each folder has a SKILL.md named after the folder
-LANG = ["golang", "java", "python", "nodejs", "typescript", "javascript", "dotnet", "rust", "flutter"]
+# 6. language skills: migration-conduct section 10 lists all of them, each folder has a SKILL.md named after the folder
+LANG = ["golang", "java", "python", "nodejs", "typescript", "javascript", "dotnet", "rust", "flutter",
+        "kotlin", "swift", "react", "react-native", "vue", "angular", "generic-language"]
+sec10 = conduct.split("## 10.")[1].split("## 11.")[0] if "## 10." in conduct else ""
 for s in LANG:
     text = read("skills", s, "SKILL.md")
     m = re.search(r"^name:\s*(\S+)", text, re.M)
     check(f"language skill {s}: folder and name", bool(m) and m.group(1) == s,
           f"name {m.group(1) if m else 'none'}")
-    check(f"language skill {s}: in CLAUDE.md", s in claude_md, "not listed in CLAUDE.md")
+    check(f"language skill {s}: in migration-conduct section 10", f"`{s}`" in sec10, "not listed in section 10")
 
 # 7. id prefixes of conduct section 7 each have an example in templates.md
 templates = read("skills", "migrate", "references", "templates.md")

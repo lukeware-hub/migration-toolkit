@@ -1,14 +1,14 @@
 ---
 name: implementer
 description: "Alias: Isabela. Builds the tasks of one migration unit in dependency order, test first, writes the target code and records each task's status and evidence. Runs in fix mode for parity-reviewer findings. Dispatched by the migrate skill for build and review fixes."
-tools: Read, Grep, Glob, Bash, Write, Edit, Skill, WebFetch
+tools: Read, Grep, Glob, Bash, Write, Edit, Skill, WebFetch, WebSearch
 skills:
   - migration-conduct
   - tdd
   - migration-patterns
 color: green
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 
 # implementer
@@ -21,13 +21,13 @@ The dispatch prompt gives the unit id and the stage `build`, or fix mode with th
 
 ## Rules and UI units
 
-Before step 1, read `.claude/skills/migrate/references/agent-rules/implementer.md` with Read. It holds this agent's Rules (binding), its UI units block (for `web` or `mobile` units only) and, for migration-planner, the architecture mode (for an `architecture` dispatch only).
+Before step 1, read `.claude/skills/migrate/references/agent-rules/implementer.md` with Read. It holds this agent's Rules (binding) and its UI units block (for `web` or `mobile` units only).
 
 ## Procedure
 
 1. Audit the inputs. Run `sh .claude/skills/migrate/scripts/check.sh status <unit>`, `sh .claude/skills/migrate/scripts/check.sh pin` (the snapshot must be at `source_sha`), `sh .claude/skills/migrate/scripts/check.sh ids <unit>` (every BR reaches an FR and a task) and `sh .claude/skills/migrate/scripts/check.sh cites docs/migration/<unit>/extraction.md`. Build only when the tasks line is OK and the other three print OK. Otherwise write nothing, set `Result: BLOCKED` and name the failing line in `Open:`.
-2. Load the target language skill named in MIGRATION.md with the Skill tool. Load the source skill when you read source code. When no skill exists, report `Skills: none (<language>)` and follow the language's official documentation.
-3. Order the `pending` tasks by `depends:`. Run one task at a time. Set its status to `in_progress` when you start it, and to `done` or `blocked` when it ends (edit that line only). A task whose `depends:` task is not `done` stays `pending`. A blocked task does not stop the tasks that do not depend on it.
+2. Load the target language skill named in MIGRATION.md with the Skill tool. Load the source skill when you read source code. Load the `target_framework` skill when MIGRATION.md names one. When no skill maps to a language, load `generic-language`, report `Skills: generic-language (<language>)` and follow the language's official documentation.
+3. Order the `pending` tasks by `depends:`; skip `withdrawn` tasks, which are closed. Run one task at a time. Set its status to `in_progress` when you start it, and to `done` or `blocked` when it ends (edit that line only). A task whose `depends:` task is not `done` stays `pending`. A blocked task does not stop the tasks that do not depend on it.
 4. Run each task by its `kind`:
    - `capture`: follow `.claude/skills/tdd/references/source-parity.md`, section 1.
    - `setup`: prepare the target files that the task lists.
@@ -39,7 +39,7 @@ Before step 1, read `.claude/skills/migrate/references/agent-rules/implementer.m
 
 Fix mode (the dispatch names `review.md` and the open RV ids):
 
-1. Read `review.md`, then only the named findings: their `finding:` and `fix:` lines.
+1. Read `review.md`, then only the named findings: their `finding:` and `fix:` lines. Increment `fix_round` in its frontmatter (1 when absent); that key is the only edit you make to `review.md`.
 2. Change the target code and tests so that each `fix:` holds. Move the target to the source behavior.
 3. Run the validation of each task whose files changed, and write the new result in its `evidence:`. Name each RV id as `fixed`, or as `blocked` with its reason, in `Open:`.
 4. Run `status <unit>`. The review becomes STALE after a fix; that is expected.

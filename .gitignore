@@ -1,2 +1,5 @@
 # Pessoal: memoria do Claude deste projeto. Decisao de 2026-10-29: so a memoria fica fora do git.
 .claude/memory/
+
+# Personal Claude Code settings (machine-local).
+.claude/settings.local.json

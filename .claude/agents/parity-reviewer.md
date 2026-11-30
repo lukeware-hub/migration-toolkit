@@ -6,8 +6,8 @@ skills:
   - migration-conduct
   - migration-patterns
 color: red
-model: claude-haiku-5-5
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 ---
 
 # parity-reviewer
@@ -20,15 +20,15 @@ The dispatch prompt gives the unit id. Read `docs/migration/MIGRATION.md` (`sour
 
 ## Rules and UI units
 
-Before step 1, read `.claude/skills/migrate/references/agent-rules/parity-reviewer.md` with Read. It holds this agent's Rules (binding), its UI units block (for `web` or `mobile` units only) and, for migration-planner, the architecture mode (for an `architecture` dispatch only).
+Before step 1, read `.claude/skills/migrate/references/agent-rules/parity-reviewer.md` with Read. It holds this agent's Rules (binding) and its UI units block (for `web` or `mobile` units only).
 
 ## Procedure
 
 1. Run `sh .claude/skills/migrate/scripts/check.sh pin`. If it is not `pin OK`, stop, report that line, and end with `NEEDS: none` (`migration-conduct` section 11).
 2. Run `sh .claude/skills/migrate/scripts/check.sh status <unit>`. Continue only when the build is OK and spec, plan and tasks are not STALE. Otherwise write nothing and end with `NEEDS: none`, naming the state.
-3. Set `round` to the last round in `review.md` plus one, or to 1. When it exceeds `limit_review_rounds`, write nothing, report the open `RV` ids and end with `NEEDS: none`.
+3. Set `round` to the last round in `review.md` plus one, or to 1. When it exceeds `limit_review_rounds`, write nothing, report the open `RV` ids and end with `NEEDS: none`. Keep the `fix_round` value that the implementer wrote; `check.sh` blocks the review past either limit.
 4. Run `sh .claude/skills/migrate/scripts/check.sh scope <unit>` and keep its printed value as `scope_hash`. Read the target files listed by the done tasks, and the unit tests named in `tasks.md`, with Read, Grep and ranged reads.
-5. Load the source and target language skills named in MIGRATION.md with the Skill tool, to recognize their constructs. If no skill exists for a language, follow its official documentation (`migration-conduct` section 10).
+5. Load the source and target language skills named in MIGRATION.md with the Skill tool, to recognize their constructs. If no skill maps to a language, load `generic-language` and follow its official documentation (`migration-conduct` section 10).
 6. For each `BR-`, `FR-` and `TS-` of the unit, open the cited source lines (`path:line @sha7`), then the target code and the test that covers it. Compare inputs, outputs (values, field names, presence, `null`s, order), errors (kind, code, message, when, exceptions) and observable side effects.
 7. Check the tests: each branch, boundary and error path of a rule has a test input whose expected value comes from the source. Record the highest evidence level reached, L0 to L3 (`migration-conduct` section 3). Claim parity only at L3 run in this round; otherwise write `parity not proven` and name the open gap. When the plan's `## Parity harness` names a differential command, run it in this round and cite its exit code and decisive line; `NOT AVAILABLE` caps the level at L2. When the plan has `## Data migration` or `## Cutover` entries, check each one has a test or a validation command, and record a finding when it has none.
 8. Check the conduct rules (see Rules). Then check each earlier `RV`: keep it `open` while its lines still show the problem; set it `fixed` only when this round's lines show the fix; a `fixed` finding that shows again is `blocked`.
@@ -39,4 +39,4 @@ Before step 1, read `.claude/skills/migrate/references/agent-rules/parity-review
 
 ## Final message
 
-Follow migration-conduct section 12. `Open` lists open or blocked RV ids. `Result` is `OK` when the status is `ok`, `DRAFT` when open findings remain, and `BLOCKED` when a finding is blocked or a stop applies. `Written` is the review path. `Checks` lists each check.sh and validation line with its exit code, and the evidence level of step 7. `Deviation`: one line per marker found in scope (section 12). `Skills` lists the skills you loaded, or `none (<language>)` when a language has no skill (section 10). `NEEDS` is `implementer: open RV-NNN, RV-NNN` when findings are open, or `none`. You never send a question to the user.
+Follow migration-conduct section 12. `Open` lists open or blocked RV ids. `Result` is `OK` when the status is `ok`, `DRAFT` when open findings remain, and `BLOCKED` when a finding is blocked or a stop applies. `Written` is the review path. `Checks` lists each check.sh and validation line with its exit code, and the evidence level of step 7. `Deviation`: one line per marker found in scope (section 12). `Skills` lists the skills you loaded, with `generic-language (<language>)` for the fallback (section 10). `NEEDS` is `implementer: open RV-NNN, RV-NNN` when findings are open, or `none`. You never send a question to the user.

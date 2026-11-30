@@ -117,6 +117,23 @@ Run each command in the project root and report its real output. A gate that did
 - Calling `DateFormatter` with the implicit time zone where the source fixes one.
 - Keeping business logic inside a view body, where tests cannot reach it.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Swift version (`swift-tools-version`, `SWIFT_VERSION` or the deployment target) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Swift 5.5: `async`/`await`, structured concurrency and actors (https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/).
+- Swift 6: the Swift 6 language mode checks data-race safety at compile time (https://www.swift.org/blog/announcing-swift-6/). A Swift 5 mode source can share mutable state that the Swift 6 mode rejects.
+- iOS 16 / macOS 13: `NavigationStack` (https://developer.apple.com/documentation/swiftui/navigationstack). Older targets use `NavigationView`.
+- iOS 17 / macOS 14: the `@Observable` macro (https://developer.apple.com/documentation/observation). Older targets use `ObservableObject` with `@Published`, which publishes on every write to a published property.
+
+## Library registry
+
+- Registry: Swift packages are resolved from their Git repositories by the Swift Package Manager (https://www.swift.org/documentation/package-manager/). The Swift Package Index, https://swiftpackageindex.com/, lists packages with versions, supported Swift versions and platforms, and license.
+- Before adding a package, check the Swift standard library, Foundation and the Apple frameworks first. Apple publishes packages such as swift-collections (https://github.com/apple/swift-collections), swift-algorithms (https://github.com/apple/swift-algorithms) and swift-numerics (https://github.com/apple/swift-numerics).
+- Confirm: latest version tag, the `swift-tools-version` and platforms of its `Package.swift` against the target, license, last release. Pin it in `Package.swift` or the Xcode package settings and commit `Package.resolved`.
+- A project that uses CocoaPods (https://cocoapods.org/) keeps it; do not add a second dependency manager.
+- Full procedure and evaluation checks: `.claude/skills/migration-conduct/references/library-research.md`.
+
 ## Sources
 
 - Apple documentation (body text not verified offline; titles only): https://developer.apple.com/documentation/swiftui/state, https://developer.apple.com/documentation/observation/observable(), https://developer.apple.com/documentation/swiftui/navigationstack, https://developer.apple.com/documentation/uikit/uiviewcontroller, https://developer.apple.com/documentation/xctest, https://developer.apple.com/documentation/xctest/xcuiapplication, https://developer.apple.com/documentation/swift/codable

@@ -33,7 +33,8 @@ target_language: nodejs
 target_version: 22
 target_root: .
 doc_root: docs
-unit_kind: module
+unit_kind: endpoint
+toolkit_version: 0.1.0
 artifact_language: pt-BR
 doc_language: pt-BR
 limit_dispatch: 2
@@ -43,7 +44,7 @@ limit_fix_rounds: 2
 # Migração
 
 ## Backlog
-- round-price
+1. round-price | backend | endpoint | src/pricing.py | depends: none | service: none
 EOF
   printf 'export function roundPrice(a) { return a }\n' > "$P/src/round.js"
   printf 'console.log("test")\n' > "$P/test/round.test.js"
@@ -162,7 +163,7 @@ unit: round-price
 stage: review
 status: ok
 round: 1
-evidence_level: L1
+evidence_level: L2
 verify: pass
 scope_hash: $SC
 ---
@@ -193,33 +194,102 @@ EOF
   [ "$D" = missing-extract ] && rm -f "$EX"
   if [ "$D" = crlf ]; then
     for f in "$P/docs/migration/MIGRATION.md" "$EX" "$SP" "$PL" "$TK" "$RV" "$DOC"; do
-      [ -f "$f" ] && sed 's/$/\r/' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      [ -f "$f" ] && awk '{ printf "%s\r\n", $0 }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
     done
   fi
 }
 
-run() { echo "=== $1"; cd "$F/proj" && sh "$CHK" status round-price; cd "$F" || exit 1; }
+PASS=0; FAIL=0
+# run <name> <expected line>...: each expected text must appear in the status output of the scenario
+run() {
+  name=$1; shift
+  out=$(cd "$F/proj" && sh "$CHK" status round-price 2>&1); cd "$F" || exit 1
+  for e in "$@"; do
+    if printf '%s\n' "$out" | grep -qF -- "$e"; then PASS=$((PASS + 1)); echo "ok    $name: $e"
+    else FAIL=$((FAIL + 1)); echo "FAIL  $name: expected [$e]"; printf '%s\n' "$out" | sed 's/^/      | /'; fi
+  done
+}
+expect() { # <name> <expected> <actual>
+  if printf '%s\n' "$3" | grep -qF -- "$2"; then PASS=$((PASS + 1)); echo "ok    $1"
+  else FAIL=$((FAIL + 1)); echo "FAIL  $1: expected [$2] got [$3]"; fi
+}
 
-echo "--- hash cross-check (independent awk vs check.sh hash)"
 gen none
 EX="$F/proj/docs/migration/round-price/extraction.md"
 IND=$(awk 'c>=2{print} /^---$/{c++}' "$EX" | cksum | awk '{ print $1 }')
-CHKH=$(sh "$CHK" hash "$EX")
-[ "$IND" = "$CHKH" ] && echo "hash OK $CHKH" || echo "hash MISMATCH indep=$IND check=$CHKH"
+expect "hash cross-check (independent awk vs check.sh hash)" "$IND" "$(sh "$CHK" hash "$EX")"
 
-gen none;            run "valid unit"
-gen extract-edit;    run "extraction edited after spec"
-gen badcite-line;    run "citation line out of range"
-gen badcite-sha;     run "citation with wrong sha"
-gen pin-bad;         run "source_sha does not match snapshot"; cd "$F/proj" && sh "$CHK" pin; cd "$F"
-gen pend;            run "blocking PEND open"
-gen uncovered;       run "BR without FR in spec"; cd "$F/proj" && sh "$CHK" ids round-price; cd "$F"
-gen blocked-task;    run "task blocked"
-gen done-noev;       run "done task without evidence"
-gen review-open-ok;  run "review ok with open finding"
-gen crlf;            run "all artifacts with CRLF (must stay OK)"
-gen missing-extract; run "extraction missing"
-gen none; printf 'changed\n' >> "$F/proj/src/round.js"; run "source file changed after review and doc"
-gen none; cd "$F/proj" && sh "$CHK" cites docs/migration/round-price/extraction.md; cd "$F"
-gen none; cd "$F/proj" && sh "$CHK" status; cd "$F"
-echo "--- misuse"; cd "$F/proj" && sh "$CHK" bogus; echo "exit=$?"; cd "$F"
+gen none;            run "valid unit" "round-price extract OK" "round-price build OK done=2/2" "round-price review OK round=1 open=0" "round-price doc OK" "round-price deps OK" "round-price ready YES platform=backend kind=endpoint" "toolkit OK"
+gen extract-edit;    run "extraction edited after spec" "round-price spec STALE upstream_extraction" "ready NO"
+gen badcite-line;    run "citation line out of range" "cite=src/pricing.py:99:out-of-range"
+gen badcite-sha;     run "citation with wrong sha" "sha-mismatch"
+gen pin-bad;         run "source_sha does not match snapshot" "pin INVALID" "ready NO"
+gen pend;            run "blocking PEND open" "round-price spec BLOCKED open-blocking: PEND-001"
+gen uncovered;       run "BR without FR in spec" "uncovered-BR-ROUND-002" "no-source-FR-002"
+expect "ids names the uncovered BR" "no-spec-BR-ROUND-002" "$(cd "$F/proj" && sh "$CHK" ids round-price)"; cd "$F"
+gen blocked-task;    run "task blocked" "round-price build BLOCKED T-002"
+gen done-noev;       run "done task without evidence" "round-price build INVALID evidence:T-002"
+gen review-open-ok;  run "review ok with open finding" "round-price review INVALID open=1 blocked=0 with status ok" "round-price doc STALE review-not-ok"
+gen crlf;            run "all artifacts with CRLF (must stay OK)" "round-price doc OK" "ready YES"
+gen missing-extract; run "extraction missing" "round-price extract MISSING" "upstream_extraction-file-missing"
+gen none; printf 'changed\n' >> "$F/proj/src/round.js"; run "source file changed after review and doc" "round-price review STALE scope_hash" "round-price doc STALE"
+gen none; expect "cites passes" "cites OK 3" "$(cd "$F/proj" && sh "$CHK" cites docs/migration/round-price/extraction.md)"; cd "$F"
+gen none; expect "whole status lists the unit" "round-price ready YES" "$(cd "$F/proj" && sh "$CHK" status)"; cd "$F"
+
+# withdrawn task: closed, no evidence needed, out of the denominator
+gen none; TK="$F/proj/docs/migration/round-price/tasks.md"
+printf '\n### T-003 Retired step\nstatus: withdrawn\nkind: impl\ndepends: none\nfiles:\nevidence:\n' >> "$TK"
+run "withdrawn task" "round-price build OK done=2/2"
+
+# review status ok needs evidence L2 or L3
+gen none; RV="$F/proj/docs/migration/round-price/review.md"
+awk '{ if ($0 == "evidence_level: L2") print "evidence_level: L1"; else print }' "$RV" > "$RV.tmp" && mv "$RV.tmp" "$RV"
+run "review ok with L1 evidence" "round-price review INVALID evidence_level=L1 with status ok"
+
+# review round limit, kept in the artifact
+gen none; RV="$F/proj/docs/migration/round-price/review.md"
+awk '{ if ($0 == "status: ok") print "status: draft"; else if ($0 == "round: 1") print "round: 4"; else print }' "$RV" > "$RV.tmp" && mv "$RV.tmp" "$RV"
+run "review past limit_review_rounds" "round-price review BLOCKED" "limit_review_rounds=3"
+
+# dispatch limit, kept in the artifact
+gen none; SPF="$F/proj/docs/migration/round-price/spec.md"
+awk 'NR > 1 && !done && $0 == "---" { print "attempts: 3"; done = 1 } { if ($0 == "status: ok") print "status: draft"; else print }' "$SPF" > "$SPF.tmp" && mv "$SPF.tmp" "$SPF"
+run "spec past limit_dispatch" "round-price spec BLOCKED limit_dispatch attempts=3 limit=2"
+
+# pt-BR headings and labels are accepted as aliases
+gen none; EX="$F/proj/docs/migration/round-price/extraction.md"
+awk '{ sub(/^## Legacy decisions contrary to best practice$/, "## Decisões legadas contrárias às boas práticas"); sub(/^- Class:/, "- Classe:"); print }' "$EX" > "$EX.tmp" && mv "$EX.tmp" "$EX"
+out=$(cd "$F/proj" && sh "$CHK" status round-price 2>&1); cd "$F"
+expect "pt-BR headings keep the extraction valid" "round-price extract OK" "$out"
+
+# dependency states read from the Backlog
+gen none; MG="$F/proj/docs/migration/MIGRATION.md"
+awk '{ if ($0 ~ /^1\. round-price/) { print "1. round-price | backend | endpoint | src/pricing.py | depends: other | service: none"; print "2. other | backend | endpoint | src/other.py | depends: round-price | service: none" } else print }' "$MG" > "$MG.tmp" && mv "$MG.tmp" "$MG"
+run "dependency cycle" "round-price deps CYCLE round-price>other>round-price"
+gen none; MG="$F/proj/docs/migration/MIGRATION.md"
+awk '{ if ($0 ~ /^1\. round-price/) { print "1. round-price | backend | endpoint | src/pricing.py | depends: other | service: none"; print "2. other | backend | endpoint | src/other.py | depends: none | service: none" } else print }' "$MG" > "$MG.tmp" && mv "$MG.tmp" "$MG"
+run "dependency not reviewed yet" "round-price deps WAIT other"
+
+# dashboard: versioned header, one unit line, english machine values
+gen none; out=$(cd "$F/proj" && sh "$CHK" dashboard 2>&1); cd "$F"
+expect "dashboard header" "$(printf 'dashboard\tv1')" "$out"
+expect "dashboard unit health" "health=ready" "$out"
+expect "dashboard counts" "$(printf 'tasks_done=2\ttasks_withdrawn=0\ttasks_open=0\ttasks_total=2')" "$out"
+expect "dashboard end" "$(printf 'end\tunits=1')" "$out"
+gen pend; out=$(cd "$F/proj" && sh "$CHK" dashboard 2>&1); cd "$F"
+expect "dashboard blocked unit" "health=blocked" "$out"
+
+# upgrade: a project without toolkit_version gets an edit item
+gen none; MG="$F/proj/docs/migration/MIGRATION.md"
+grep -v '^toolkit_version:' "$MG" > "$MG.tmp" && mv "$MG.tmp" "$MG"
+out=$(cd "$F/proj" && sh "$CHK" upgrade 2>&1); cd "$F"
+expect "upgrade asks for toolkit_version" "upgrade project migration edit set toolkit_version" "$out"
+gen none; out=$(cd "$F/proj" && sh "$CHK" upgrade 2>&1); cd "$F"
+expect "upgrade on a clean project" "upgrade DONE 0 items" "$out"
+
+out=$(cd "$F/proj" && sh "$CHK" bogus 2>&1; echo "exit=$?"); cd "$F"
+expect "misuse exits 2" "exit=2" "$out"
+
+echo "----"
+echo "pass=$PASS fail=$FAIL"
+[ "$FAIL" -eq 0 ]

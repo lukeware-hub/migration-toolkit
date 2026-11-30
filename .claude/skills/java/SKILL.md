@@ -144,6 +144,15 @@ The runs in this skill used Amazon Corretto 25.0.5, unless a line says "earlier 
 - A catch-all `catch (Exception e)` that hides a failure the source reports as a value.
 - Compiling sources with non-ASCII text without `-encoding`.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's Java version (the `release` of the build file) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- Java 14: switch expressions are final (https://openjdk.org/jeps/361). Java 15: text blocks (https://openjdk.org/jeps/378). Java 16: records (https://openjdk.org/jeps/395) and pattern matching for `instanceof` (https://openjdk.org/jeps/394). A source below these releases has none of them.
+- Java 18: the default charset is UTF-8 (https://openjdk.org/jeps/400). Before 18 it depends on the platform and locale, so `new String(bytes)`, `FileReader` and `FileWriter` without a charset decode and encode differently on a source below 18.
+- Java 21: pattern matching for `switch` (https://openjdk.org/jeps/441), record patterns (https://openjdk.org/jeps/440), virtual threads (https://openjdk.org/jeps/444) and sequenced collections (https://openjdk.org/jeps/431).
+- The full table, with the `--release 11` runs, is references/language-features-by-version.md.
+
 ## Library registry
 
 - Registry: Maven Central, https://central.sonatype.com/ (artifact pages show coordinates, versions, the POM and the required Java release).

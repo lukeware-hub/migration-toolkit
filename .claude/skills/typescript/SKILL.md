@@ -138,6 +138,15 @@ Run each command, read the real result, and report it. A gate that did not run i
 - `catch (e)` followed by `e.message` without narrowing.
 - A fake object cast to an interface to skip the compiler.
 
+## Version deltas (older source lines)
+
+Read this section only when the source's TypeScript version (the `typescript` entry of `package.json`) is older than the baseline above. Each entry gives the release it changed in and its official URL; no entry was probed in this run. A behavior of an older line that this section does not list is not stated from this skill: verify it on the toolchain the source pins, or record it as a `deferred-capture` (migration-conduct section 1a).
+
+- 4.4: under `strict`, `useUnknownInCatchVariables` types a `catch` variable as `unknown` (https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-4.html).
+- 5.0: standard ECMAScript decorators are supported; `experimentalDecorators` keeps the older decorator semantics, which differ (https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html). Read the flag in the source's `tsconfig.json`.
+- 6.0: `strict` defaults to true; before 6.0 it defaulted to false (section 1; https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html).
+- 7.0: the compiler is a native port and ships no stable programmatic API (section 1; https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/).
+
 ## Library registry
 
 - Registry: https://www.npmjs.com/ (package pages show versions, `engines`, license, maintainers and last publish date). Type packages live under `@types/*` on the same registry.

@@ -38,22 +38,37 @@ flowchart LR
 Formas do comando `/migrate` (`skills/migrate/SKILL.md`, seção `Arguments`):
 
 - `/migrate` ou `/migrate status`: mostra o estado de todas as unidades.
+- `/migrate help`: mostra a ajuda (`skills/migrate/references/help.md`) e para.
 - `/migrate init`: prepara o projeto.
+- `/migrate architecture`: escreve ou atualiza `docs/migration/ARCHITECTURE.md` (migration-planner em modo `architecture`), depois do backlog e antes do primeiro plano, quando o alvo tem arquitetura nova.
+- `/migrate upgrade`: lista o que cada unidade precisa refazer depois de atualizar o toolkit e, com a sua confirmação, despacha os donos (seção `Upgrade de um projeto existente`).
 - `/migrate ask [unidade]`: responde às decisões pendentes.
 - `/migrate <unidade>`: roda as etapas até READY, ou até uma parada.
 - `/migrate <unidade> <etapa>`: roda só essa etapa, depois que as etapas anteriores estão OK.
 
-READY quer dizer que `extract`, `spec`, `plan` e `tasks` estão OK. `build`, `review` e `doc` vêm depois de READY. Depois de READY, `build` só roda se o usuário pediu (`skills/migrate/SKILL.md`, passo 2 e seção `Stage loop`; `stages.md`).
+READY quer dizer que `extract`, `spec`, `plan` e `tasks` estão OK e o pin está OK (`pin OK`): uma unidade nunca fica pronta contra um snapshot movido ou ausente. `build`, `review` e `doc` vêm depois de READY. Depois de READY, `build` só roda se o usuário pediu (`skills/migrate/SKILL.md`, passo 2 e seção `Stage loop`; `stages.md`).
 
 Quem decide o estado é o `check.sh` (`skills/migrate/scripts/check.sh`). Subcomandos:
 
-- `status [unidade]`
-- `pin`
-- `cites <arquivo>`
-- `ids [unidade]`
-- `adr [unidade]`
-- `hash <arquivo>`
-- `scope <unidade>`
+- `status [unidade]`: linhas do projeto e, por unidade, as sete etapas, `deps` e `ready` (seção `Saída do status`).
+- `dashboard`: resumo legível por máquina (TSV, formato `v1`) para o mod migrate-dashboard.
+- `upgrade`: lista, sem alterar arquivo, o que cada unidade precisa refazer depois de atualizar o toolkit.
+- `pin`: o HEAD do snapshot tem de ser igual a `source_sha`.
+- `deadline`: o prazo e os dias restantes.
+- `preflight`: runtimes e imagens Docker de que a unidade precisa nesta máquina.
+- `probes <unidade>`: cada regra numérica, de serialização ou de codificação tem linha `Probe` com saída.
+- `cites <arquivo>`: cada `path:line @sha7` existe no snapshot, e o trecho citado está dentro da faixa.
+- `symbols <arquivo>`: identificadores próximos de citações aparecem no arquivo citado (consultivo).
+- `env`: nomes de variáveis de ambiente e de configuração que a fonte lê, nunca valores.
+- `ids [unidade]`: ids duplicados e cobertura BR→spec, FR→tasks e TS→tasks.
+- `adr [unidade]`: chaves, seções, citações e ids únicos dos ADR; cobertura DEC→ADR.
+- `hash <arquivo>`: hash de contrato (corpo sem `Gaps`, `Closure checklist`, `Notes` e `Open items`). Arquivo ausente: mensagem no stderr e saída 1.
+- `hash-full <arquivo>`: cksum do corpo inteiro.
+- `hash-migration`: hash de contrato de `MIGRATION.md` (sem `deadline`, limites, `toolkit_version` e `## Backlog`), carimbado em `upstream_migration` de `ARCHITECTURE.md`.
+- `show <unidade> <etapa> <id>...`: só os blocos `### <id>` pedidos de um artefato; aceita `extract`, `spec`, `plan`, `tasks` e `review`.
+- `scope <unidade>`: cksum dos arquivos das tarefas `done`.
+- `contract`: usado pelo hook `SubagentStop`; lê o JSON do hook na entrada padrão.
+- `version`: versão do script e do formato do dashboard.
 
 Detalhes de cada subcomando estão no cabeçalho do script. O orquestrador roda `status` antes de cada decisão e depois de cada agente (`skills/migrate/SKILL.md`, seção `Commands`).
 
@@ -91,12 +106,21 @@ Os ADR (registros de decisão) ficam em `docs/migration/adr/`, um arquivo por DE
 
 - a origem: `source_language`, `source_version`, `source_repo`, `source_ref`, `source_sha`, `source_snapshot`, `source_root`;
 - o destino: `target_language`, `target_version`, `target_root`;
-- `doc_root` e `unit_kind`;
+- `doc_root`, `unit_platform` e `unit_kind` (padrões por unidade);
+- `toolkit_version`, `source_framework` e `target_framework`;
 - os idiomas: `artifact_language` e `doc_language`;
 - os três limites;
 - o prazo: `deadline` (`none` ou `AAAA-MM-DD`).
 
 Ele também traz as convenções do alvo, com as bibliotecas permitidas e proibidas, e o `## Backlog`. O modelo está em `skills/migrate/references/templates.md`.
+
+Platform e kind são por unidade, nas colunas do `## Backlog`. Cada linha tem a forma `N. <id> | <platform> | <kind> | <entrada> | depends: <ids|none> | service: <serviço>`. `unit_platform` e `unit_kind` do frontmatter são só o padrão para a unidade cuja linha não os define. Uma migração pode misturar plataformas (full-stack): um backend e as telas web que o usam, por exemplo.
+
+- Plataformas: `backend`, `web`, `mobile`, `cli`, `batch`, `library`, `data`.
+- Kinds: `endpoint`, `feature`, `screen`, `job`, `consumer`, `command`, `library`, `sql`, `shared`.
+- Uma unidade `shared` é dona do código que várias unidades reusam (modelos, middleware de autenticação, schema). As outras unidades declaram `depends:` nela em vez de extrair esse código de novo.
+
+O frontmatter traz também `toolkit_version` (a versão do toolkit com que o projeto foi montado, hoje `0.1.0`), `source_framework` e `target_framework` (escolhem a skill de framework além da skill de linguagem, `skills/migration-conduct/SKILL.md`, seção 10).
 
 Os campos `upstream_*` e `scope_hash` guardam hashes calculados por `check.sh hash` e `check.sh scope`. Ninguém os digita à mão (`skills/migrate/references/templates.md`).
 
@@ -114,6 +138,31 @@ Fonte: `stages.md`, seção `Order and states`. O `check.sh` calcula o estado (f
 | OK | `status: ok` e todas as checagens passaram |
 
 Prioridade quando mais de um estado vale: INVALID, STALE, BLOCKED, DRAFT, OK. Ou seja, o estado de maior prioridade é o que aparece.
+
+Regras de estado que o `check.sh` aplica:
+
+- **Títulos em dois idiomas.** Os títulos e rótulos que o script lê (`Gaps`, `Closure checklist`, `Class`, `Source`, `blocking`, as seções do ADR e as seções extras do doc) são chaves de máquina. Cada um vale em inglês ou no alias pt-BR da função `heading_alts` (por exemplo `## Lacunas` ou `- bloqueante: sim`). Assim os artefatos ficam em `artifact_language` e os docs em `doc_language`. A tabela completa está em `skills/migrate/references/templates.md`, seção `Machine headings`.
+- **Limite por tentativas.** Cada agente de `extract`, `spec`, `plan` e `tasks` soma 1 a `attempts: N` no frontmatter do próprio artefato a cada execução. Uma etapa que não está OK vira BLOCKED quando `attempts` passa de `limit_dispatch`.
+- **Rodadas da revisão.** O parity-reviewer grava `round`, e o implementer, no modo de correção, soma 1 a `fix_round` em `review.md`. A revisão vira BLOCKED quando `round` passa de `limit_review_rounds` ou `fix_round` passa de `limit_fix_rounds`. Como os contadores ficam nos artefatos, um `/clear` não os zera.
+- **Tarefa `withdrawn`.** Tarefa retirada fica fechada, sem evidência, e sai do denominador do build (`done=<n>/<total>`).
+- **Revisão OK** exige `verify: pass` e `evidence_level` L2 ou L3. Com L0 ou L1, `status: ok` dá INVALID.
+- **Doc OK** exige a revisão OK. Doc com `status: ok` e revisão diferente de OK fica STALE, com o motivo `review-not-ok`.
+- **Seções extras do doc por kind.** `command` exige `## Command line`; `job`, `## Schedule`; `consumer`, `## Messages and delivery`; `library`, `## Public API`; `sql`, `## Data objects` (aliases pt-BR aceitos). Unidades `web` e `mobile` mantêm as seções de UI.
+
+### Saída do status
+
+`check.sh status` imprime primeiro as linhas do projeto:
+
+- `toolkit OK <versão>` ou `toolkit OUTDATED project=<versão> script=<versão>`;
+- a linha do pin (`pin OK <sha7>`, `pin MISSING ...` ou `pin INVALID ...`);
+- a linha do prazo (`deadline none days=-` ou `deadline <data> days=<n>`);
+- `architecture <ESTADO>`: o estado de `docs/migration/ARCHITECTURE.md` (MISSING é normal quando o alvo mantém a estrutura da origem).
+
+Depois, para cada unidade:
+
+- sete linhas de etapa (`<unidade> <etapa> <ESTADO> <detalhe>`);
+- `<unidade> deps OK`, `WAIT <ids>` (dependência cuja revisão ainda não está OK), `CYCLE <caminho>` (ciclo no backlog) ou `UNKNOWN <ids>` (dependência fora do backlog);
+- `<unidade> ready YES|NO platform=<p> kind=<k>`.
 
 ### Despacho e roteamento
 
@@ -134,11 +183,11 @@ sequenceDiagram
 
 Dono por estado (`skills/migrate/references/routing.md`, seção `Owner by state`):
 
-- `extract` MISSING, DRAFT ou INVALID: behavior-extractor. INVALID costuma ser citação ruim, id duplicado ou seção de DEC ausente.
+- `extract` MISSING, DRAFT, INVALID ou STALE: behavior-extractor. INVALID costuma ser citação ruim, id duplicado ou seção de DEC ausente. `extract` BLOCKED: nenhum dono; roda o fluxo de perguntas.
 - `spec` MISSING, DRAFT, INVALID ou STALE: spec-writer. `spec` BLOCKED: nenhum dono; roda o fluxo de perguntas.
 - `plan` MISSING, DRAFT, INVALID ou STALE: migration-planner. INVALID também quando `check.sh adr` acusa DEC sem ADR.
 - `tasks` MISSING, DRAFT, INVALID ou STALE: task-decomposer.
-- `build` DRAFT ou INVALID: implementer. `build` BLOCKED: nenhum dono; o relatório traz os ids e o motivo.
+- `build` MISSING: task-decomposer (sem `tasks.md` não há build). `build` DRAFT ou INVALID: implementer. `build` BLOCKED: nenhum dono; o relatório traz os ids e o motivo.
 - `review` MISSING, STALE ou INVALID: parity-reviewer. `review` BLOCKED: nenhum dono; o usuário decide.
 - `doc` MISSING, DRAFT, INVALID ou STALE: doc-writer.
 
@@ -169,7 +218,11 @@ Outro dono é reportado e a unidade para (`routing.md`). Um `NEEDS: user` cujo `
 - `user: <pergunta>`: a unidade para, e a pergunta vai para `ask`.
 - Qualquer outro texto: para e relata.
 
-**Congelamento.** Se alguma tarefa de `tasks.md` saiu de `pending`, o build começou. Então `spec-writer`, `migration-planner` e `task-decomposer` não são despachados. O orquestrador reporta e para (`SKILL.md`, passo 3; `stages.md`, seção `Rules that apply to every stage`).
+**Congelamento.** Se alguma tarefa de `tasks.md` saiu de `pending`, o build começou. Então `spec-writer`, `migration-planner` e `task-decomposer` não são despachados. Se um upstream (spec, plan ou tasks) fica STALE depois disso, o orquestrador para com `NEEDS: user` e oferece duas opções: replanejar (o task-decomposer, em modo `replan`, volta todas as tarefas para `pending` com `evidence:` vazio; depois as etapas STALE rodam de novo em ordem e o build recomeça) ou manter congelado. Ele nunca entra em laço (`SKILL.md`, passo 3; `stages.md`, seção `Rules that apply to every stage`).
+
+**Ordem das unidades e dependências.** O orquestrador ordena as unidades pelo backlog, dependências primeiro (ordem topológica). Não despacha o build de uma unidade cuja linha `deps` não está OK. Com `deps CYCLE` ou `deps UNKNOWN`, para com `NEEDS: user`, porque só você corrige o backlog.
+
+**Limites.** O orquestrador não conta despachos de memória: os artefatos são o estado. Antes de cada despacho ele roda `status`; uma etapa que passou do limite já aparece BLOCKED, com `limit_dispatch attempts=<n>`, `limit_review_rounds` ou `limit_fix_rounds` no detalhe.
 
 Chamar um agente direto só acontece quando o usuário pede pelo nome ou apelido (`CLAUDE.md`, seção `Toolkit`).
 
@@ -269,12 +322,13 @@ Receita é um passo a passo para uma situação comum.
 1. Rode `/migrate status`. Sem `docs/migration/MIGRATION.md`, o `check.sh` mostra `project MISSING`. Nesse caso, rode `/migrate init`.
 2. `/migrate init` (`skills/migrate/references/intake.md`):
    - pede só o que falta, inclusive o prazo (opcional);
-   - cria o snapshot fora do repositório-alvo, por padrão em `../<nome-do-alvo>-source`, com `git checkout --detach` no ref;
+   - cria o snapshot fora do repositório-alvo, por padrão em `../<nome-do-alvo>-source`, com `git clone -c core.autocrlf=false --no-checkout` e `git checkout --detach` no ref (sem conversão de fim de linha, para que citações e hashes batam em qualquer máquina);
    - grava `source_sha` e `source_snapshot`;
    - roda `check.sh pin` até sair `pin OK`;
-   - monta o backlog com behavior-extractor em modo `survey` e grava as unidades confirmadas em `## Backlog`.
+   - monta o backlog com behavior-extractor em modo `survey` e grava as unidades confirmadas em `## Backlog`, cada uma com platform, kind e `depends:`;
+   - grava `toolkit_version` em `MIGRATION.md`.
 3. `/migrate <unidade>` roda `extract`, `spec`, `plan` e `tasks`, nessa ordem. Em cada etapa: roda `status`, despacha o dono, espera, roda `status` e lê a linha `NEEDS` (`skills/migrate/SKILL.md`, seção `Stage loop`).
-4. Se a etapa para em `NEEDS: user` ou spec BLOCKED, rode `/migrate ask <unidade>`. O fluxo junta os `PEND` sem `resolution` em `spec.md` e os `ID` com `status: proposed` em `plan.md` (`ask.md`, seção 1). Depois rode `/migrate <unidade>` de novo (`ask.md`, seção 6).
+4. Se a etapa para em `NEEDS: user`, extract BLOCKED ou spec BLOCKED, rode `/migrate ask <unidade>`. O fluxo junta os `PEND` sem `resolution` em `extraction.md` e `spec.md`, e os `ID` com `status: proposed` em `plan.md` e em `ARCHITECTURE.md` (`ask.md`, seção 1). A pergunta de uma extração bloqueada fica gravada como bloco `### PEND-NNN` (`- blocking: yes`, `- verified:`, `- resolution:`) em `## Gaps` de `extraction.md`, então sobrevive a um `/clear`. Depois rode `/migrate <unidade>` de novo (`ask.md`, seção 6).
 5. Com READY, rode `/migrate <unidade> build` só se o usuário pediu. Depois, rode `/migrate <unidade> review` (só com o build a 100%, regra 13): o parity-reviewer escreve a rodada.
    - Se a linha for `NEEDS: implementer: <RV abertos>`, o implementer corrige, o `review` vira STALE e começa nova rodada.
    - `/migrate <unidade> doc` só roda com review OK.
@@ -283,7 +337,16 @@ Receita é um passo a passo para uma situação comum.
 
 ### Mesma linguagem (upgrade de versão ou troca de framework)
 
-Não há receita no toolkit para esse caso. O item está em `Pendências`.
+Não há receita própria. `MIGRATION.md` tem `source_framework` e `target_framework`, que carregam a skill de framework além da de linguagem (`skills/migration-conduct/SKILL.md`, seção 10). O restante está em `Pendências`.
+
+### Upgrade de um projeto existente
+
+Depois de atualizar os arquivos do toolkit num projeto que já tem migração, a linha `toolkit` do `status` mostra `OUTDATED`. Rode `/migrate upgrade`:
+
+1. O orquestrador roda `check.sh upgrade`. O comando não altera arquivo. Imprime uma linha por item, `upgrade <unidade|project> <etapa> <dispatch|edit> <motivo>`, e por último `upgrade DONE <n> items`.
+2. O orquestrador mostra a lista e pede sua confirmação.
+3. Com a confirmação, despacha os donos nomeados, em ordem, pelo laço normal de etapas, com os mesmos limites e paradas. Um ciclo ou uma dependência desconhecida no backlog volta para você decidir.
+4. No fim, grava `toolkit_version` em `MIGRATION.md`, e a linha `toolkit` volta a `OK`.
 
 ### Lote de unidades com orquestração dinâmica
 
@@ -312,7 +375,8 @@ O **pin** é o commit exato da origem usado como referência. O **snapshot** é 
 Com pin diferente de `pin OK`:
 
 - A linha de pin abre toda saída de `status` (`check.sh`).
-- O migration-planner para com `NEEDS: user: <saída do pin, entre aspas>` (`agents/migration-planner.md`).
+- O migration-planner para sem escrever nada, termina com `NEEDS: none` e relata a linha `pin MISSING` ou `pin INVALID` (`agents/migration-planner.md`, passo 2). O parity-reviewer faz o mesmo.
+- A linha `ready` fica `NO` enquanto o pin não está OK.
 - Toda afirmação que depende da fonte fica bloqueada até o pin bater (`skills/migration-conduct/SKILL.md`, seções 2 e 11).
 
 Para trocar o snapshot, repita a criação de `skills/migrate/references/intake.md` (clone sem checkout, `checkout --detach` do novo ref, `rev-parse HEAD`). Grave o novo `source_sha` e rode `check.sh pin` até `pin OK`.
@@ -325,11 +389,11 @@ Efeitos da mudança no estado dos artefatos (`check.sh`):
 - **Review**: STALE quando o `scope_hash` muda, ou seja, quando os arquivos das tarefas `done` mudam (função `scope_hash`). Trocar só o sha não muda esse hash.
 - **Doc**: STALE quando o hash de um artefato-fonte, de um ADR ou o `scope_hash` muda (`doc_line`). Dono: doc-writer.
 
-Se uma tarefa já saiu de `pending`, spec, plan e tasks não rodam de novo. O orquestrador reporta e para (`skills/migrate/SKILL.md`, passo 3; `stages.md`, seção `Rules that apply to every stage`).
+Se uma tarefa já saiu de `pending`, spec, plan e tasks não rodam de novo. O orquestrador para com `NEEDS: user` e oferece replanejar ou manter congelado (seção `Despacho e roteamento`, `Congelamento`; `skills/migrate/SKILL.md`, passo 3).
 
 ### Pendências
 
-- **Mesma linguagem (upgrade de versão ou troca de framework)**: não existe no toolkit. O que existe: `MIGRATION.md` tem `source_version` e `target_version` como chaves separadas, e não há chave de framework (`skills/migrate/references/templates.md`). A skill da linguagem é carregada pelo nome, a da origem para ler e a do alvo para escrever. O toolkit não diz o que fazer quando as duas são a mesma (`skills/migration-conduct/SKILL.md`, seção 10). Falta definir a chave de framework, a regra para a skill repetida e as evidências desse caso. Paridade, níveis de evidência e formas de migração valem sem mudança (`skills/migration-conduct/SKILL.md`, seções 1 e 3; `skills/migration-patterns/SKILL.md`, seção 2).
+- **Mesma linguagem (upgrade de versão ou troca de framework)**: não há receita. O que existe: `MIGRATION.md` tem `source_version` e `target_version` como chaves separadas, e `source_framework` e `target_framework` (`skills/migrate/references/templates.md`). A skill da linguagem é carregada pelo nome, a da origem para ler e a do alvo para escrever. O toolkit não diz o que fazer quando as duas são a mesma (`skills/migration-conduct/SKILL.md`, seção 10). Falta a regra para a skill repetida e as evidências desse caso. Paridade, níveis de evidência e formas de migração valem sem mudança (`skills/migration-conduct/SKILL.md`, seções 1 e 3; `skills/migration-patterns/SKILL.md`, seção 2).
 - **Lote de unidades com orquestração dinâmica** (workflow com `agentType`): não existe no toolkit. A regra de um agente por vez (`skills/migrate/SKILL.md`, passo 5) precisa mudar antes de qualquer lote paralelo. Nenhum agente tem a ferramenta `Agent` em `tools`: um agente não despacha outro, ele devolve `NEEDS` e quem despacha é o orquestrador (`skills/migrate/references/routing.md`, seção `Allowed NEEDS owners by worker`). Em execução por script, `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` faz cada agente terminar antes do próximo passo (`skills/migrate/SKILL.md`, seção `Rules`). Os limites valem por unidade e por etapa (`skills/migrate/references/routing.md`, seção `Dispatch limits`), e um lote não os altera.
 - **Unidades em paralelo**: não existe no toolkit. Depende da mudança acima e do critério de manifestos da seção `Unidades em paralelo`.
 - **Aprovação da troca de `source_sha` e destino das unidades já migradas** quando o pin muda: o toolkit não define.
@@ -341,16 +405,18 @@ Os três limites são chaves do frontmatter de `docs/migration/MIGRATION.md` (`s
 
 | Parâmetro | Padrão | Limita |
 |---|---|---|
-| `limit_dispatch` | 2 | despachos do mesmo dono numa etapa, contando a primeira execução e cada execução após um `NEEDS` (`routing.md`) |
-| `limit_review_rounds` | 3 | rodadas do parity-reviewer por unidade (`routing.md`) |
-| `limit_fix_rounds` | 2 | despachos de correção do implementer por unidade (`routing.md`) |
+| `limit_dispatch` | 2 | execuções do dono numa etapa, contadas em `attempts` no frontmatter do artefato (`extraction.md`, `spec.md`, `plan.md`, `tasks.md`) |
+| `limit_review_rounds` | 3 | rodadas do parity-reviewer por unidade, contadas em `round` de `review.md` |
+| `limit_fix_rounds` | 2 | despachos de correção do implementer por unidade, contados em `fix_round` de `review.md` |
+
+Os contadores ficam nos artefatos, e o `check.sh` transforma a etapa em BLOCKED quando um deles passa do limite. O orquestrador não conta em memória, e um `/clear` não zera nada.
 
 Regras de uso:
 
 - Ao atingir um limite, pare e reporte o estado e os itens abertos. Não aumente o limite (`routing.md`).
 - Parada por limite: estado BLOCKED sem dono, ou INVALID ou STALE depois do limite (`skills/migrate/SKILL.md`, passo 7).
 - Rodada de revisão no limite: o parity-reviewer não escreve nada e reporta os `RV` abertos (`agents/parity-reviewer.md`).
-- Build: o implementer roda de novo, uma vez, quando sobram tarefas `pending` e não há `NEEDS`, dentro de `limit_dispatch` (`skills/migrate/SKILL.md`, seção `Build`).
+- Build: o implementer roda de novo quando sobram tarefas `pending` e não há `NEEDS`, mas só enquanto o contador `done=` da linha de build subiu na última execução. Sem progresso, o orquestrador para e relata (`skills/migrate/SKILL.md`, seção `Build`).
 - Tarefa `blocked` não para as tarefas que não dependem dela (`skills/migrate/SKILL.md`, seção `Build`; `skills/migration-conduct/SKILL.md`, seção 11).
 
 ### Prazo do projeto
@@ -374,3 +440,9 @@ Se o prazo não cabe no escopo da unidade, o agente para com `NEEDS: user` e tr�
 - `deadline <data> days=<n> OVERDUE`
 
 Data inválida dá `deadline INVALID value=<valor>`.
+
+## Limites conhecidos
+
+- **Sem unidades em paralelo.** O orquestrador roda uma unidade e um agente por vez (seção `Unidades em paralelo`).
+- **Sem fluxo para substituir um ADR.** Marcar um ADR como `superseded` é feito à mão pelo usuário; nenhum comando ou agente faz isso (seção `Pendências`).
+- **A origem precisa ser um repositório git.** O snapshot é um clone git fixado em `source_sha`; `check.sh pin` e as citações `@sha7` dependem disso. Um código sem git precisa virar repositório antes do `/migrate init`.

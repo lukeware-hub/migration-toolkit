@@ -1,166 +1,262 @@
-# Toolkit de Migração de Código
+# Migration-Toolkit
 
-Este toolkit troca um sistema antigo por um novo, em outra linguagem ou framework, **sem mudar o que o sistema faz**.
+> Agentic code migration for [Claude Code](https://claude.com/claude-code): move a system from one language or
+> framework to another **without changing what it does**.
 
-Ele não migra tudo de uma vez. Divide o trabalho em partes pequenas, chamadas **unidades**. Um exemplo de unidade é um endpoint da API. Cada unidade passa por etapas, e um agente de IA faz cada etapa.
+[Português (Brasil)](README.pt-BR.md) · [Install guide](docs/INSTALL.md) · [Flow diagram](docs/architecture/migration-flow.html) · [Changelog](CHANGELOG.md)
 
-Ele roda dentro do [Claude Code](https://claude.com/claude-code).
+The toolkit is a set of Claude Code agents, skills, hooks and a checker script that you drop into the project that
+will receive the migrated code. It migrates one **unit** at a time (an HTTP operation, a screen, a job, a message
+consumer, a CLI command, a library module, a SQL object…). Each unit goes through seven stages, each owned by one
+agent, and every stage writes an artifact that a deterministic shell checker validates before the next one starts.
 
-## Antes de começar
+Its rules are strict on purpose:
 
-Você precisa de:
+- **The legacy code is the source of truth.** Every statement about the old system cites `path:line @sha7` at a
+  pinned commit. No citation, no fact.
+- **No invented behavior.** A business rule is what the code does, bugs included (`known-issue`). A legacy decision
+  that contradicts best practice is kept and recorded in an ADR.
+- **Parity is proven, not assumed.** The new code is built test first; a parity reviewer compares it with the
+  source in review rounds until no finding is open.
+- **Docs follow the code.** Each unit doc records the hashes of its sources; when the code or a source changes, the
+  doc becomes STALE and must be regenerated.
 
-- **Claude Code**.
-- **Git**. No Windows, use o **Git Bash**.
-- **GitHub CLI (`gh`)**, só se o código antigo estiver num repositório remoto. A skill `gh-check` confere se ele está instalado e logado.
+Contents: [How it works](#how-it-works) · [Requirements](#requirements) · [Install](#install) ·
+[Usage](#usage) · [migrate-dashboard](#the-migrate-dashboard-mod) · [Languages](#languages-and-frameworks) ·
+[Unit kinds](#platforms-and-unit-kinds) · [States](#states) · [Model](#model-and-effort) ·
+[Upgrading](#upgrading-a-project) · [Repository layout](#repository-layout) · [Tests](#tests) ·
+[Limits](#known-limits) · [License](#license)
 
-## Como usar, em 5 passos
+## How it works
 
-1. **Copie** a pasta `.claude/` para a raiz do seu projeto novo.
-2. **Abra** o projeto no Claude Code.
-3. **Digite `/migrate init`.** O comando pergunta o que falta:
-   - onde está o código antigo (caminho local ou URL);
-   - qual versão migrar (tag, branch ou commit);
-   - quais unidades migrar.
-4. **Digite `/migrate status`** para ver o andamento. Esse comando só lê os arquivos. Ele não muda nada.
-5. **Digite `/migrate <unidade>`** para avançar uma unidade. Exemplo: `/migrate post-v1-users`. O comando roda as etapas em ordem. Se ele parar com uma pergunta, responda com `/migrate ask`.
+![Migration flow](docs/architecture/migration-flow.png)
 
-## As etapas
+The interactive version (pan, zoom, search, light and dark, SVG/PNG export) is
+[`docs/architecture/migration-flow.html`](docs/architecture/migration-flow.html); its source is
+[`migration-flow.json`](docs/architecture/migration-flow.json) (an [Archify](https://github.com/tt-a1i/archify)
+workflow).
 
-Cada unidade passa por estas etapas, nesta ordem. Cada uma grava um arquivo e tem um agente responsável.
+1. **`/migrate init`** records the source repository, the pinned commit, the target language and the units in
+   `docs/migration/MIGRATION.md`, clones a read-only snapshot of the source at that commit, and runs a preflight of
+   runtimes and Docker images.
+2. **`/migrate <unit>`** runs the orchestrator. It reads the state of every stage with `check.sh status`, dispatches
+   the owner of the first stage that is not OK, waits for it, and checks again. It never writes code or artifacts
+   itself.
+3. The **planning stages** run until the unit is **READY**: extract, spec, plan, tasks.
+4. The **delivery stages** run when you ask for them: build, review (with fix rounds), doc.
+5. A question only the user can answer (a choice the legacy code does not decide) stops the unit with
+   `NEEDS: user`. **`/migrate ask`** collects and records the answers.
 
-| Etapa | Agente | O que faz, em palavras simples |
+| Stage | Agent (alias) | Writes | What it does |
+|---|---|---|---|
+| extract | `behavior-extractor` (Eduardo) | `docs/migration/<unit>/extraction.md` | Reads the legacy code at the pin and lists its behavior and business rules (`BR-`), each with a citation and a quoted line. |
+| spec | `spec-writer` (Sofia) | `spec.md` | Functional requirements (`FR-`, each traced to a `BR-`), target requirements (`TS-`), non-goals and pending decisions (`PEND-`). |
+| plan | `migration-planner` (Paula) | `plan.md`, `docs/migration/adr/ADR-*.md` | Maps each source construct to a target construct, pins dependency versions with their URLs, records decisions and ADRs. |
+| tasks | `task-decomposer` (Tiago) | `tasks.md` | Ordered tasks (capture, setup, test, impl, verify) with dependencies, files and validation commands. |
+| build | `implementer` (Isabela) | target code + task evidence | Test first; every FR and core BR covered by a passing unit test that reproduces the legacy behavior. |
+| review | `parity-reviewer` (Rafael) | `review.md` | Reads each cited behavior in the new code and tests, records findings (`RV-`), and repeats rounds until none is open. |
+| doc | `doc-writer` (Daniela) | `<doc_root>/<unit>.md` | Plain-language documentation of the implemented code, with citations and source hashes. |
+
+**The checker.** [`check.sh`](.claude/skills/migrate/scripts/check.sh) is a POSIX shell script (no dependencies
+beyond `sh`, `awk`, `cksum`, `git`) and the only source of states. It validates frontmatter, citations against the
+snapshot, quoted snippets, id coverage (every BR in the spec, every FR and TS in the plan and tasks), upstream
+hashes, task evidence, review rounds, ADRs, limits and dependencies between units. Two hooks in
+[`.claude/settings.json`](.claude/settings.json) use it: `SessionStart` prints the status, and `SubagentStop`
+enforces the final-message contract of every migration agent.
+
+## Requirements
+
+| Dependency | Needed for | Notes |
 |---|---|---|
-| extract | `behavior-extractor` (Eduardo) | Lê o código antigo e descreve o que ele faz. Cada frase aponta a linha do código. |
-| spec | `spec-writer` (Sofia) | Escreve o que o código novo precisa fazer. |
-| plan | `migration-planner` (Paula) | Decide como cada parte do código antigo vira código novo. |
-| tasks | `task-decomposer` (Tiago) | Quebra o plano em tarefas pequenas, na ordem certa. |
-| build | `implementer` (Isabela) | Escreve o código novo e os testes. Os testes vêm primeiro. |
-| review | `parity-reviewer` (Rafael) | Compara o código novo com o antigo e lista as diferenças. |
-| doc | `doc-writer` (Daniela) | Documenta a unidade, em português e em linguagem simples. |
+| [Claude Code](https://claude.com/claude-code) | everything | CLI, desktop app or IDE extension. |
+| `git` | snapshot of the source, install | On Windows install [Git for Windows](https://git-scm.com/download/win): its **Git Bash** provides `sh`. |
+| POSIX `sh`, `awk`, `cksum` | `check.sh` | Present on Linux and macOS; Git Bash on Windows. |
+| [GitHub CLI `gh`](https://cli.github.com) | optional | Only when the source is a GitHub repository; the `gh-check` skill verifies it. |
+| The source and target runtimes | build and parity probes | Whatever the languages need (for example Java 21, Node 22). `check.sh preflight` lists what is missing. |
+| Docker | optional | Golden captures and parity runs that need the legacy service running. |
+| Python 3 + PyYAML | toolkit tests only | Not needed to run migrations. |
 
-**Importante:** o `build` só roda quando você pede. Commit, push e pull request também só saem com o seu pedido.
+## Install
 
-**Paridade** é o objetivo: o código novo aceita as mesmas entradas, recusa as mesmas entradas e devolve as mesmas saídas e os mesmos erros.
+The short version, run from the project that will receive the migrated code:
 
-## Como informar as unidades
-
-Você pode descrever uma unidade de duas formas:
-
-- **Pelo caminho da operação.** `POST /v1/users` vira a unidade `post-v1-users`. O agente encontra a rota no código antigo.
-- **Por uma collection.** Você envia um arquivo exportado do Postman, OpenAPI ou Apidog. Ela serve só para listar as operações. O comportamento vem sempre do código, nunca dos exemplos da collection. Senhas e tokens viram `<redacted>`.
-
-O nome da unidade usa só letras minúsculas, números e hífens. Exemplo: `post-v1-users`.
-
-## Comandos
-
-| Comando | Quando usar |
-|---|---|
-| `/migrate init` | No começo, para preparar o projeto. |
-| `/migrate` ou `/migrate status` | Para ver o andamento. Não altera arquivos. |
-| `/migrate <unidade>` | Para avançar a unidade até ela ficar pronta para o build (READY). |
-| `/migrate <unidade> <etapa>` | Para rodar uma etapa só. As etapas anteriores precisam estar prontas. |
-| `/migrate ask [unidade]` | Para responder às perguntas pendentes. |
-| `/migrate help` | Para ver a ajuda completa. |
-
-## Os estados de uma etapa
-
-`/migrate status` mostra o estado de cada etapa:
-
-| Estado | O que significa | O que fazer |
-|---|---|---|
-| `MISSING` | O arquivo ainda não existe. | Rode `/migrate <unidade>`. |
-| `DRAFT` | Foi escrito, mas não terminou. | Rode de novo, ou responda às pendências. |
-| `BLOCKED` | Falta uma decisão sua. | Rode `/migrate ask`. |
-| `INVALID` | Falhou numa checagem de formato ou de citação. | Rode a etapa de novo. |
-| `STALE` | O código ou uma etapa anterior mudou depois. | Rode a etapa de novo. |
-| `OK` | Válido e atualizado. | Nada. |
-
-Uma unidade fica **READY** quando extract, spec, plan e tasks estão `OK`.
-
-## Quando o agente pergunta
-
-O agente não chuta. Antes de perguntar, ele lê o código antigo e as bibliotecas. Só pergunta o que o código não responde. A pergunta aparece em `/migrate ask`.
-
-## Se você der `/clear`
-
-Rode `/migrate` de novo. O progresso fica nos arquivos, não na conversa.
-
-## As regras de ouro
-
-1. **Sem chute.** Cada frase sobre o código antigo traz a linha que a comprova.
-2. **Sem regra inventada.** A regra de negócio é o que o código faz de verdade.
-3. **Bug fica como bug.** Um erro do código antigo é mantido e marcado como `known-issue`. Ninguém corrige em silêncio.
-4. **O código é a fonte.** Specs e docs antigos servem só de apoio.
-5. **Documento em dia.** Se o código mudar, o documento vira `STALE` e é gerado de novo.
-6. **Decisão antiga é preservada.** Se o código antigo faz algo que contraria a boa prática, isso fica igual e vira um ADR, um registro curto com o motivo.
-
-As regras completas estão em `.claude/skills/migration-conduct/SKILL.md`.
-
-## Glossário
-
-| Termo | O que é |
-|---|---|
-| **Unidade** | A menor parte do código que funciona sozinha. Exemplo: um endpoint. |
-| **Snapshot** | Cópia fixa do código antigo. Ninguém altera. |
-| **Pin** | O commit exato do código antigo que serve de referência. |
-| **Artefato** | O arquivo que uma etapa grava, em `docs/migration/<unidade>/`. |
-| **Backlog** | A lista de unidades a migrar, em `docs/migration/MIGRATION.md`. |
-| **ADR** | Registro de uma decisão antiga mantida de propósito, com o motivo. |
-| **`known-issue`** | Marca um bug do código antigo que o código novo mantém de propósito. |
-
-O glossário completo está em [.claude/docs/README.md](.claude/docs/README.md).
-
-## O que o `init` cria no seu projeto
-
-```
-docs/migration/
-├── MIGRATION.md        # origem, versão fixada, destino, idiomas e lista de unidades
-├── adr/                # decisões antigas mantidas de propósito
-└── <unidade>/
-    ├── extraction.md   # extract
-    ├── spec.md         # spec
-    ├── plan.md         # plan
-    ├── tasks.md        # tasks
-    └── review.md       # review
+```sh
+# Linux, macOS, Git Bash
+curl -fsSL https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.sh | sh -s -- --target . --with-dashboard
 ```
 
-O formato de cada arquivo está em `.claude/skills/migrate/references/templates.md`.
+```powershell
+# Windows PowerShell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.ps1))) -Target . -WithDashboard
+```
 
-## Para reutilizar em outra migração
+The installer copies `.claude/agents`, `.claude/skills` and `.claude/docs`, writes the toolkit instructions to
+`.claude/migration-toolkit.md` and imports them from your `.claude/CLAUDE.md` (an existing file is kept), creates or
+merges `.claude/settings.json`, updates `.gitignore`, and, with `--with-dashboard`, installs the mod. It is
+idempotent and has `--dry-run`. Pin a release with `--ref v0.1.0`.
 
-1. Copie `.claude/` para o novo projeto.
-2. Rode `/migrate init` com a nova origem e o novo destino.
-3. Se a sua dupla de linguagens não existir, crie uma skill em `.claude/skills/<linguagem>/`. Copie uma skill existente. O guia está em `.claude/docs/manutencao.md`.
+Every option, the manual install and a step-by-step section written for Claude Code itself are in
+**[docs/INSTALL.md](docs/INSTALL.md)**.
 
-Só `docs/migration/` e o snapshot são específicos de cada projeto. Ambos são gerados na execução.
+> Why a copy and not a Claude Code plugin? The agents call the checker by its project path
+> (`.claude/skills/migrate/scripts/check.sh`) and the toolkit relies on project instructions (`CLAUDE.md`), which a
+> plugin cannot provide. The dashboard, which needs neither, is a plugin.
 
-## Para quem mantém o toolkit
+## Usage
 
-Rode a suíte completa a partir da raiz do repositório:
+Open the project in Claude Code and type:
+
+| Command | What it does |
+|---|---|
+| `/migrate init` | Sets up the project: asks only what `MIGRATION.md` does not give (source, pin, target, units, languages), clones the snapshot, checks the pin, runs the preflight, and writes the confirmed units to the backlog. |
+| `/migrate` or `/migrate status` | State of every stage of every unit, the dependencies and the deadline. Read-only. |
+| `/migrate <unit>` | Runs extract, spec, plan and tasks until the unit is READY or stops. The build runs only when you ask. |
+| `/migrate <unit> <stage>` | Runs one stage (`extract`, `spec`, `plan`, `tasks`, `build`, `review`, `doc`); upstream stages must be OK. |
+| `/migrate ask [unit]` | Answers the pending decisions that the legacy code does not settle. |
+| `/migrate architecture` | Writes `docs/migration/ARCHITECTURE.md` when the target has a new architecture. |
+| `/migrate upgrade` | Brings a project set up with an older toolkit to the current rules. |
+| `/migrate help` | Shows the help. |
+
+How to name units:
+
+- **Backend HTTP operation:** method and path, for example `POST /v1/users` → unit id `post-v1-users`.
+- **Web or mobile screen:** route or screen file, for example `src/app/checkout/payment/page.tsx` → `checkout-payment`.
+- **Job, consumer, command, library module, SQL object:** its file or name.
+- **From a collection:** a Postman, OpenAPI or Apidog export (backend) or a Figma or storyboard (frontend), used only
+  to list operations or screens; secrets become `<redacted>`.
+
+The state lives in the artifacts, so `/clear` loses nothing: run `/migrate` again to resume.
+
+## The migrate-dashboard mod
+
+A Claude Code pane that shows the whole migration at a glance: units migrated, tasks done, withdrawn and open,
+totals of FR, TS and BR, one row per unit with its seven stage dots, review round and open findings, the health of
+each unit, and a legend. It also adds a status line entry (`Migração 4/6 prontos · 1 bloqueada`) and the
+`/migrate-dashboard [refresh | close | <folder>]` command.
+
+```
+◆ Migração   /migrate status                       pin 7c73686  ·  prazo none  ·  fonte check.sh  ·  12:58
+
+ENDPOINTS MIGRADOS      TAREFAS                          SPECS     TOTAIS
+▬▬▬▬▬▬ 6/6 prontos      752 done   177 withdrawn   0 abertas    603 FR    590 BR   603 FR   118 TS
+
+ENDPOINT                                    E S P T B R D   TAREFAS   REVIEW     FR    TS    BR  STATUS
+GET   applications-id                       ● ● ● ● ● ● ●   89/89     r33        48    13    43  ✓ pronto
+POST  applications-preview                  ● ● ● ● ● ● ●   137/137   r69       106     8   109  ✓ pronto
+```
+
+Install it on its own with:
+
+```
+/plugin install migrate-dashboard --marketplace lukeware-hub/migration-toolkit
+```
+
+It reads `check.sh dashboard` (a versioned, tab-separated summary), so its states are exactly those of
+`/migrate status`, and it runs the checker only when the migration files change. Details and options:
+[`mods/migrate-dashboard/README.md`](mods/migrate-dashboard/README.md).
+
+## Languages and frameworks
+
+A language skill teaches the agents the semantics, traps (numbers, time, encoding, ordering, nulls), quality gate,
+library registry and version deltas of one language, as a source and as a target.
+
+| Skills | |
+|---|---|
+| Languages | `golang`, `java`, `python`, `nodejs`, `typescript`, `javascript`, `dotnet`, `rust`, `flutter` (Dart), `kotlin`, `swift` |
+| Frameworks | `react` (with Next.js), `react-native`, `vue`, `angular` |
+| Fallback | `generic-language`: PHP, Ruby, C/C++, Scala, Elixir, COBOL, Perl, Objective-C, Groovy, Lua, Delphi, VB6, SQL/PL-SQL and anything else without a skill |
+
+`source_language` / `target_language` and the optional `source_framework` / `target_framework` in `MIGRATION.md`
+select the skills; aliases such as `go`, `csharp`, `node`, `ts`, `dart` or `next` are mapped. The fallback builds
+the quality gate and the library facts from official documentation only, and every library fact still needs an
+official URL or the dependency source at its pinned version.
+
+## Platforms and unit kinds
+
+Platform and kind are set per unit in the backlog, so one migration can mix them (a full-stack system).
+
+| Platforms | `backend`, `web`, `mobile`, `cli`, `batch`, `library`, `data` |
+|---|---|
+| **Kinds** | `endpoint`, `feature`, `screen`, `job`, `consumer`, `command`, `library`, `sql`, `shared` |
+
+Each kind adds what parity means for it: UI states, events, navigation, strings and accessibility for screens;
+message contract, ack/retry and idempotency for consumers; schedule and overlap for jobs; arguments, exit codes and
+output for commands; the public API surface for libraries; procedures, triggers and transactions for SQL. A
+`shared` unit owns code that several units reuse (models, auth middleware, schema), and units that need it declare
+`depends:`. `check.sh` reports `deps OK | WAIT | CYCLE | UNKNOWN`, and the orchestrator builds units in dependency
+order.
+
+## States
+
+Each stage is in one state: `MISSING`, `DRAFT`, `BLOCKED`, `INVALID`, `STALE` or `OK`.
+
+- **STALE** means something upstream changed after the artifact was written (each artifact stamps the hash of its
+  upstream; review and doc stamp the hash of the code).
+- **BLOCKED** is an open question for the user, a blocked task, or a limit passed (`limit_dispatch`,
+  `limit_review_rounds`, `limit_fix_rounds`, counted in the artifacts so `/clear` does not reset them).
+- A unit is **READY** when extract, spec, plan and tasks are OK and the pin is OK; it is **done** when all seven
+  stages are OK.
+
+## Model and effort
+
+Every agent and the orchestrator run on **`claude-sonnet-5-5` at effort `high`**: legacy fidelity across any pair of
+languages needs that precision. Each agent sets both in its frontmatter and the test
+[`gate_format.py`](.claude/tests/gate_format.py) fails on any other value. To change them, edit the frontmatter of
+`.claude/agents/*.md` and `.claude/skills/migrate/SKILL.md`, update `PINNED_MODEL` / `PINNED_EFFORT` in the gate, and
+record the decision in [`.claude/docs/convencoes.md`](.claude/docs/convencoes.md).
+
+## Upgrading a project
+
+Install the new version over the old one (same command), then in Claude Code type `/migrate upgrade`. It runs
+`check.sh upgrade`, which lists, per unit, what must be redone under the new rules and which agent owns it; after
+your confirmation it dispatches them in dependency order and finally sets `toolkit_version` in `MIGRATION.md`.
+`/migrate status` prints `toolkit OUTDATED` until then. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+
+## Repository layout
+
+```
+.claude/
+  CLAUDE.md                 project instructions (installed as .claude/migration-toolkit.md)
+  settings.json             SessionStart and SubagentStop hooks, check.sh permissions
+  agents/                   the seven migration agents
+  skills/
+    migrate/                the /migrate orchestrator, its references and scripts/check.sh
+    migration-conduct/      the mandatory rules every agent follows
+    migration-patterns/     idiom map between languages
+    tdd/  doc-writing/  gh-check/
+    <language>/             16 language and framework skills, generic-language included
+  docs/                     maintainer documentation (pt-BR)
+  tests/                    the toolkit test suite
+mods/migrate-dashboard/     the dashboard mod (Claude Code plugin)
+.claude-plugin/marketplace.json   makes this repository a plugin marketplace
+docs/architecture/          the flow diagram
+install.sh  install.ps1     installers
+```
+
+In a migrated project the artifacts live in `docs/migration/` (`MIGRATION.md`, `ARCHITECTURE.md`, one folder per
+unit, `adr/`) and the unit docs in `<doc_root>/<unit>.md`.
+
+## Tests
 
 ```sh
 sh .claude/tests/run-tests.sh
 ```
 
-A última linha mostra `run-tests exit=<código>`. Código `0` quer dizer que tudo passou. A suíte precisa de Python.
+It runs the format gate (frontmatter, model pin, size budgets, LF endings), the vocabulary linter, the consistency
+and rules checks, and the shell suites of `check.sh` (states, ADRs, deadline, symbols, contract hook, rules,
+dashboard, upgrade). The mod has its own tests: `claude plugin test mods/migrate-dashboard`.
 
-Depois de mudar um agente, uma skill ou o `check.sh`, atualize a documentação correspondente em `.claude/docs/` e rode a suíte de novo.
+## Known limits
 
-## Mais documentação
+- Units run one at a time; there are no parallel units.
+- An accepted ADR is not superseded by a flow of its own yet.
+- The source must be a git repository (the pin is a commit).
 
-A documentação em português está em `.claude/docs/`:
+## Contributing
 
-- [README.md](.claude/docs/README.md): visão geral, início rápido e glossário.
-- [arquitetura.md](.claude/docs/arquitetura.md): como agentes e skills se encaixam.
-- [agentes.md](.claude/docs/agentes.md): os sete agentes, um a um.
-- [skills.md](.claude/docs/skills.md): skills de fluxo, de conduta e de linguagem.
-- [fluxo.md](.claude/docs/fluxo.md): etapas, arquivos, estados e receitas.
-- [convencoes.md](.claude/docs/convencoes.md): nomes, marcadores e ids.
-- [manutencao.md](.claude/docs/manutencao.md): como manter o toolkit.
+Issues and pull requests are welcome. Keep prompts in English, keep `check.sh` POSIX, run the test suite, and read
+[`.claude/docs/manutencao.md`](.claude/docs/manutencao.md) before adding a language skill or a stage.
 
-## Idioma
+## License
 
-- Respostas ao usuário e documentos gerados pela migração: português (pt-BR).
-- Código, comentários, mensagens de commit e prompts dos agentes: inglês.
-- Nomes de arquivos, caminhos, comandos, SQL e mensagens de erro nunca são traduzidos.
+[MIT](LICENSE)

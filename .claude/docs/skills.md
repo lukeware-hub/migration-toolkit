@@ -21,7 +21,7 @@ O toolkit tem cinco skills que não são de linguagem. Elas organizam o trabalho
 |---|---|---|---|
 | `migrate` | Orquestrador. Roda as etapas de uma unidade em ordem, lê o estado com `check.sh` e despacha um agente por vez. | Nenhum agente. | Só quando o usuário digita `/migrate`. Frontmatter: `disable-model-invocation: true` (`skills/migrate/SKILL.md`). |
 | `migration-conduct` | Regras comuns a todos os agentes: paridade, citações, marcadores, ids, segredos, verificação, formato do relatório e decisões legadas (DEC e ADR). | Os sete agentes: `behavior-extractor`, `spec-writer`, `migration-planner`, `task-decomposer`, `implementer`, `parity-reviewer` e `doc-writer`. | Pré-carregada. `user-invocable: false` (`skills/migration-conduct/SKILL.md`). |
-| `migration-patterns` | Categorias de armadilhas que quebram a paridade entre linguagens: números, texto e codificação, tempo e fusos, valores ausentes, igualdade e ordem, erros, concorrência, serialização, entrada e saída e recursos, configuração, aleatoriedade e relógios, e localidade. | `behavior-extractor`, `migration-planner` e `parity-reviewer`. | Pré-carregada. `user-invocable: false` (`skills/migration-patterns/SKILL.md`). |
+| `migration-patterns` | Categorias de armadilhas que quebram a paridade entre linguagens: números, texto e codificação, tempo e fusos, valores ausentes, igualdade e ordem, erros, concorrência, serialização, entrada e saída e recursos, configuração, aleatoriedade e relógios, e localidade. | Seis agentes: todos menos `doc-writer`. | Pré-carregada. `user-invocable: false` (`skills/migration-patterns/SKILL.md`). |
 | `tdd` | Método test-first do implementer: vermelho, verde e refatoração; nomes de teste com o id da spec; testes de caracterização; isolamento de dependências externas; gate de cobertura. | `task-decomposer` e `implementer`. | Pré-carregada. `user-invocable: false` (`skills/tdd/SKILL.md`). |
 | `doc-writing` | Processo de escrita da documentação de uma unidade: coleta de contexto, redação seção por seção e autoteste do leitor. | `doc-writer`. | Pré-carregada. `user-invocable: false` (`skills/doc-writing/SKILL.md`). |
 
@@ -30,7 +30,10 @@ O toolkit tem cinco skills que não são de linguagem. Elas organizam o trabalho
 Estas formas estão definidas em `skills/migrate/SKILL.md`:
 
 - `/migrate` ou `/migrate status`: mostra o estado de cada unidade.
+- `/migrate help`: mostra a ajuda e para.
 - `/migrate init`: prepara o projeto.
+- `/migrate architecture`: escreve ou atualiza `docs/migration/ARCHITECTURE.md` (migration-planner em modo `architecture`).
+- `/migrate upgrade`: roda `check.sh upgrade`, mostra o que cada unidade precisa refazer depois de atualizar o toolkit e, com a sua confirmação, despacha os donos; no fim grava `toolkit_version`.
 - `/migrate ask` ou `/migrate ask <unit>`: responde às decisões pendentes.
 - `/migrate <unit>`: leva a unidade pelas etapas até `READY` ou até uma parada.
 - `/migrate <unit> <stage>`: roda só uma etapa, depois que as etapas anteriores estiverem `OK`.
@@ -59,7 +62,7 @@ A seção 13 da conduta define as decisões legadas: `DEC-NNN` na extração e `
 
 ## Skills de linguagem
 
-O toolkit tem nove skills de linguagem. Cada uma descreve a prática de uma linguagem, com as armadilhas que uma migração encontra e o gate de qualidade. `CLAUDE.md` lista as nove.
+O toolkit tem dezesseis skills de linguagem: nove de linguagem de uso geral, seis de linguagem ou framework de UI (`kotlin`, `swift`, `react`, `react-native`, `vue`, `angular`) e o fallback `generic-language`. Cada uma descreve a prática de uma linguagem ou framework, com as armadilhas que uma migração encontra e o gate de qualidade. `CLAUDE.md` e `skills/migration-conduct/SKILL.md`, seção 10, listam as dezesseis.
 
 | Skill | Baseline (`metadata.baseline`) | Verificada em (`metadata.verified`) | Escopo |
 |---|---|---|---|
@@ -72,10 +75,19 @@ O toolkit tem nove skills de linguagem. Cada uma descreve a prática de uma ling
 | `dotnet` | `C# 14 on .NET 10 LTS` | 2026-10-29 | Código C# 14 em .NET 10 LTS: regras da linguagem, overflow de inteiros, tipos de referência anuláveis, decimal e Math.Round, DateTime Kind, strings sensíveis à cultura, ordem do Dictionary, gate de build, teste e formatação, e migrações de e para C#. |
 | `rust` | `Rust 1.99.1 stable, edition 2024 (Rust 1.85 or later)` | 2026-10-29 | Código Rust 1.85 ou superior (estável 1.99.1, edição 2024) para crates Cargo, ownership, Result e panics, aritmética de inteiros e f64, coleções, threads, gates de cargo test, clippy e rustfmt, e migrações de e para Rust. |
 | `flutter` | `Flutter 3.47 stable, Dart 3.x (Dart docs reflect 3.13.3)` | 2026-10-29 | Código Dart e Flutter (Flutter 3.47 estável, Dart 3.x): null safety e late, int e double na VM e na web, DateTime e UTC, async e isolates, widgets e State, gates de flutter test, dart format e dart analyze, e migrações de e para Dart ou Flutter. |
+| `kotlin` | documentação oficial de Kotlin e Android UI; versões exatas são as do projeto (não verificadas offline) | 2026-10-30 | Kotlin para UI Android: estado do Jetpack Compose, recomposição, ViewModel e StateFlow, Navigation Compose, ciclo de vida, testes JUnit, Compose UI, Robolectric e instrumentados, null safety, overflow de Int e Double. |
+| `swift` | `Swift 6 language mode and current Xcode, to be verified on the project's toolchain` | 2026-10-30 | Swift com SwiftUI e UIKit para iOS e macOS: valor e referência, optionals, Codable, `@State`, `@Observable`, NavigationStack, ciclo de vida de UIViewController, XCTest e XCUITest, e o gate de build e teste. |
+| `react` | `React 19.x` e Next.js App Router (docs conferidos em 2026-10) | 2026-10-30 | Componentes e hooks, estado e Effects, App Router e a fronteira Server/Client Component, estilos, acessibilidade, i18n, gates com Testing Library e Playwright. |
+| `react-native` | versão lida do manifesto do projeto (não verificada offline) | 2026-10-30 | Componentes core, StyleSheet e Flexbox, React Navigation, diferenças de plataforma, Hermes, e Jest com React Native Testing Library. |
+| `vue` | `Vue 3` (versões de Vue Router, Pinia, Vitest e Vue Test Utils lidas do lockfile) | 2026-10-30 | Single-file components com script setup, Composition API, Vue Router e guards, stores Pinia, testes com Vitest e Vue Test Utils. |
+| `angular` | `Angular v22` (página inicial de angular.dev lida em 2026-10-30) | 2026-10-30 | Componentes, signals e RxJS, router, formulários reativos e por template, TestBed com Vitest ou Karma/Jasmine, e o gate de build e teste. |
+| `generic-language` | sem baseline fixa: linguagem, runtime e versão vêm do repositório no pin | 2026-11-30 | Fallback para qualquer linguagem ou framework sem skill própria (PHP, Ruby, C, C++, Scala, Elixir, COBOL, SQL e PL/SQL, entre outras): como achar o runtime e a versão nos manifestos, montar o gate só com documentação oficial e sondar as armadilhas de paridade. |
 
-Os valores da coluna de baseline são copiados de `metadata.baseline` de cada `SKILL.md`. A data vem de `metadata.verified`.
+Os valores da coluna de baseline vêm de `metadata.baseline` de cada `SKILL.md` (copiados nas nove primeiras linhas, resumidos nas outras sete). A data vem de `metadata.verified`.
 
-Nenhum agente lista uma skill de linguagem no campo `skills:` do frontmatter. Essas skills carregam pela regra de descrição, descrita na próxima seção.
+Qual skill carregar sai de `source_language`, `target_language`, `source_framework` e `target_framework` de `MIGRATION.md`, pela tabela de aliases de `skills/migration-conduct/SKILL.md`, seção 10. Por exemplo, `target_language: typescript` com `target_framework: react` carrega `typescript` e `react`. Um valor que a tabela não mapeia carrega `generic-language`, e o agente relata `Skills: generic-language (<linguagem>)`.
+
+Nenhum agente lista uma skill de linguagem no campo `skills:` do frontmatter. O agente a carrega pelo nome, com a ferramenta `Skill`, ou ela carrega pela regra de descrição, descrita na próxima seção.
 
 ## Como uma skill é acionada
 
@@ -91,21 +103,21 @@ flowchart TD
 
 As quatro regras, com os caminhos citados dentro do toolkit:
 
-1. **Pré-carga pelo agente.** O campo `skills:` do frontmatter de cada arquivo em `agents/` lista as skills que o agente carrega antes de começar. Hoje: `migration-conduct` está nos sete agentes; `migration-patterns` está em `behavior-extractor`, `migration-planner` e `parity-reviewer`; `tdd` está em `task-decomposer` e `implementer`; `doc-writing` está em `doc-writer`.
-2. **Carga pela descrição.** Uma skill carrega sozinha quando o campo `description` do frontmatter combina com a tarefa. As nove skills de linguagem usam essa regra. `CLAUDE.md` manda o agente carregar a skill da linguagem de origem ou a da linguagem de destino.
+1. **Pré-carga pelo agente.** O campo `skills:` do frontmatter de cada arquivo em `agents/` lista as skills que o agente carrega antes de começar. Hoje: `migration-conduct` está nos sete agentes; `migration-patterns` está em seis (todos menos `doc-writer`); `tdd` está em `task-decomposer` e `implementer`; `doc-writing` está em `doc-writer`.
+2. **Carga pela descrição.** Uma skill carrega sozinha quando o campo `description` do frontmatter combina com a tarefa. As dezesseis skills de linguagem usam essa regra, e os agentes também as carregam pelo nome. `CLAUDE.md` manda o agente carregar a skill da linguagem de origem ou a da linguagem de destino.
 3. **Só por comando.** `migrate` tem `disable-model-invocation: true`. Ele não é carregado pelo modelo, mesmo quando a descrição combina com a tarefa. Ele roda só quando o usuário digita `/migrate`.
 4. **Sem chamada pelo usuário nas skills de conduta.** `user-invocable: false` impede que o usuário chame a skill pelo nome. `migration-conduct`, `migration-patterns`, `tdd` e `doc-writing` têm esse campo.
 
 ## Como verificar os fatos de uma skill de linguagem
 
-Uma skill de linguagem afirma fatos com fonte. As nove têm o mesmo bloco `metadata` (campo `metadata` de cada `SKILL.md`) e a mesma seção `## Sources`. Use estas regras para confiar, ou desconfiar, de um fato:
+Uma skill de linguagem afirma fatos com fonte. As dezesseis têm o mesmo bloco `metadata` (campo `metadata` de cada `SKILL.md`) e a mesma seção `## Sources`. Use estas regras para confiar, ou desconfiar, de um fato:
 
 1. **Data e fontes no topo.** O parágrafo de abertura diz quando os fatos foram verificados e contra quais fontes (`skills/nodejs/SKILL.md`). Cada skill de linguagem tem uma seção `## Sources` com as fontes. Na `nodejs`, a seção `## Sources` lista URLs.
 2. **Fato com execução.** Um valor de runtime diz que foi executado, com a versão do runtime. Exemplo: `skills/typescript/SKILL.md`, cita a execução em Node v22.23.1.
 3. **Fato não verificado sai ou recebe marca.** Um fato que não pôde ser checado recebe a marca `verify before use` ou sai do texto. Exemplos: `skills/typescript/SKILL.md`, sobre a tag beta 7.1, que não é a baseline; e um trecho do mesmo arquivo, sobre o texto da ECMAScript, que não foi lido.
 4. **Gate não rodado é dito.** Quando um comando do gate não roda, a skill diz isso. Exemplo: `skills/flutter/SKILL.md`, diz que nenhum toolchain de Flutter ou Dart estava na máquina e que nenhum comando do gate foi rodado.
 5. **Baseline fixa.** Uma versão mais nova não muda a baseline sem nova verificação. Exemplo: `skills/golang/SKILL.md`, diz que a skill não move a baseline para go1.27.3.
-6. **Conferência manual.** `skills/migrate/scripts/check.sh` não tem subcomando para skills. Seus subcomandos são `status`, `pin`, `cites`, `ids`, `adr`, `hash` e `scope` (a estrutura `case` no fim de `check.sh`). Datas, versões e fontes das skills de linguagem não têm conferência automática. Confira esses itens à mão.
+6. **Conferência manual.** `skills/migrate/scripts/check.sh` não tem subcomando para skills. Seus subcomandos são `status`, `dashboard`, `upgrade`, `pin`, `deadline`, `preflight`, `probes`, `cites`, `symbols`, `env`, `ids`, `adr`, `hash`, `hash-full`, `hash-migration`, `show`, `scope`, `contract` e `version` (a estrutura `case` no fim de `check.sh`). O `preflight` lê a versão do runtime nos manifestos da origem, mas não confere os fatos das skills. Datas, versões e fontes das skills de linguagem não têm conferência automática. Confira esses itens à mão.
 
 ## Pesquisa de bibliotecas
 
