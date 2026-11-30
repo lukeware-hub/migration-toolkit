@@ -654,8 +654,10 @@ check_artifact() {
   # stops for the user, so /clear cannot reset the count.
   if [ "$state" != OK ]; then
     at=$(fm "$f" attempts); lim=$(fm "$MIG" limit_dispatch)
-    case "$at$lim" in *[!0-9]*|'') ;; *)
-      if [ "$at" -gt "$lim" ]; then state=BLOCKED; info="limit_dispatch attempts=$at limit=$lim ${info#-}"; fi ;;
+    case "$at" in ''|*[!0-9]*) ;; *)
+      case "$lim" in ''|*[!0-9]*) ;; *)
+        if [ "$at" -gt "$lim" ]; then state=BLOCKED; info="limit_dispatch attempts=$at limit=$lim ${info#-}"; fi ;;
+      esac ;;
     esac
   fi
   line "$u" "$s" "$state" "${info:--}"
@@ -718,7 +720,9 @@ review_line() {
   lim=""
   if [ "$rs" != OK ]; then
     case "$lr" in ''|*[!0-9]*) ;; *) [ "$rd" -gt "$lr" ] && lim="$lim limit_review_rounds=$lr" ;; esac
-    case "$fr$lf" in *[!0-9]*|'') ;; *) [ "$fr" -gt "$lf" ] && lim="$lim limit_fix_rounds=$lf" ;; esac
+    case "$fr" in ''|*[!0-9]*) ;; *)
+      case "$lf" in ''|*[!0-9]*) ;; *) [ "$fr" -gt "$lf" ] && lim="$lim limit_fix_rounds=$lf" ;; esac ;;
+    esac
   fi
   if [ -n "$lim" ]; then line "$u" review BLOCKED "round=$rd open=$open fix_round=$fr$lim"; return; fi
   line "$u" review "$rs" "round=$rd open=$open"
@@ -1128,7 +1132,7 @@ tsv_counts() {
 #        tasks_total= round= open_findings= fr= ts= br= deps= ready= health=ready|progress|blocked|attention
 #   end units=<n>
 do_dashboard() {
-  printf 'dashboard\t%s\n' "$DASHBOARD_FORMAT"
+  printf 'dashboard\t%s\t%s\n' "$DASHBOARD_FORMAT" "$TOOLKIT_VERSION"
   if [ ! -f "$MIG" ]; then printf 'project\tMISSING\n'; printf 'end\tunits=0\n'; return; fi
   pl=$(pin_line); ps=$(printf '%s' "$pl" | awk '{ print $2 }')
   s7=-; [ "$ps" = OK ] && s7=$(printf '%s' "$pl" | awk '{ print $3 }')
