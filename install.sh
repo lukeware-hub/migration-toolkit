@@ -168,8 +168,10 @@ fs.writeFileSync(dst, JSON.stringify(b, null, 2) + "\n");
   for c in python3 python; do
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import json' >/dev/null 2>&1; then PY=$c; break; fi
   done
-  if [ -n "$PY" ]; then run "$PY" -c "$MERGE" "$SS" "$TS" || die "settings.json merge failed (python)"
-  elif command -v node >/dev/null 2>&1; then run node -e "$NODE_MERGE" "$SS" "$TS" || die "settings.json merge failed (node)"
+  if [ "$DRY" = 1 ] && { [ -n "$PY" ] || command -v node >/dev/null 2>&1; }; then
+    say "dry-run: merge the toolkit hooks and permissions into .claude/settings.json"
+  elif [ -n "$PY" ]; then "$PY" -c "$MERGE" "$SS" "$TS" || die "settings.json merge failed (python)"
+  elif command -v node >/dev/null 2>&1; then node -e "$NODE_MERGE" "$SS" "$TS" || die "settings.json merge failed (node)"
   else
     say "settings.json exists and neither python3 nor node is available to merge it."
     say "Add the hooks and permissions of this block to $TS (or rerun with --force to replace the file):"
