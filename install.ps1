@@ -3,7 +3,7 @@
 #   .\install.ps1 [-Target <dir>] [-WithDashboard] [-DashboardOnly] [-Ref <tag|branch>] [-DryRun] [-Force]
 #
 # Straight from GitHub:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.ps1))) -Target .
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.ps1))) -Target .
 #
 # The toolkit runs on Git Bash (its checker is a POSIX sh script), so this wrapper finds Git Bash's sh.exe and runs
 # install.sh with the same options. Exit status: the one of install.sh; 2 when Git Bash is missing.
@@ -48,7 +48,7 @@ if (-not $script -or -not (Test-Path $script)) {
     New-Item -ItemType Directory -Path $cleanup | Out-Null
     $script = Join-Path $cleanup 'install.sh'
     $branch = if ($Ref) { $Ref } else { 'main' }
-    Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/$branch/install.sh" -OutFile $script
+    Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/$branch/install.sh" -OutFile $script
 }
 
 $shArgs = @($script, '--target', ((Resolve-Path $Target).Path -replace '\\', '/'))

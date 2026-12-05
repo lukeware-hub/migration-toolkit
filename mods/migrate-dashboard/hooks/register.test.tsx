@@ -63,7 +63,7 @@ test('stage marks follow the legend, columns leave BR first', async () => {
 })
 
 const PANE = {
-  plugin: 'migrate-dashboard',
+  plugin: 'mod-migrate-dashboard',
   component: 'Pane',
   requestId: 'migrate-dashboard',
   props: {

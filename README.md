@@ -1,9 +1,11 @@
-# Migration-Toolkit
+# mod-migration-toolkit
+
+English | [Português (Brasil)](README.pt-BR.md)
 
 > Agentic code migration for [Claude Code](https://claude.com/claude-code): move a system from one language or
 > framework to another **without changing what it does**.
 
-[Português (Brasil)](README.pt-BR.md) · [Install guide](docs/INSTALL.md) · [Flow diagram](docs/architecture/migration-flow.html) · [Changelog](CHANGELOG.md)
+[Install guide](docs/INSTALL.md) · [Flow diagram](docs/architecture/migration-flow.html) · [Changelog](CHANGELOG.md)
 
 The toolkit is a set of Claude Code agents, skills, hooks and a checker script that you drop into the project that
 will receive the migrated code. It migrates one **unit** at a time (an HTTP operation, a screen, a job, a message
@@ -24,8 +26,13 @@ Its rules are strict on purpose:
 Contents: [How it works](#how-it-works) · [Requirements](#requirements) · [Install](#install) ·
 [Usage](#usage) · [migrate-dashboard](#the-migrate-dashboard-mod) · [Languages](#languages-and-frameworks) ·
 [Unit kinds](#platforms-and-unit-kinds) · [States](#states) · [Model](#model-and-effort) ·
-[Upgrading](#upgrading-a-project) · [Repository layout](#repository-layout) · [Tests](#tests) ·
-[Limits](#known-limits) · [License](#license)
+[Upgrading](#upgrading-a-project) · [Repository layout](#repository-layout) ·
+[Update and uninstall](#update-and-uninstall) · [Renamed from migration-toolkit](#renamed-from-migration-toolkit) ·
+[Limits](#known-limits) · [Privacy and safety](#privacy-and-safety) · [Develop and test](#develop-and-test) ·
+[License](#license)
+
+The repository is named `mod-migration-toolkit` because it also holds a mod with its own pane inside Claude Code
+(`mod-migrate-dashboard`). It is both a toolkit you copy into a project and a Claude Code marketplace.
 
 ## How it works
 
@@ -78,29 +85,69 @@ enforces the final-message contract of every migration agent.
 
 ## Install
 
-The short version, run from the project that will receive the migrated code:
+There are two parts, and you can install either one on its own:
+
+1. **The toolkit** (agents, skills, hooks and the checker): copied into the project that will receive the migrated
+   code with `install.sh` (Linux, macOS, Git Bash) or `install.ps1` (Windows PowerShell).
+2. **The `mod-migrate-dashboard` mod**: a Claude Code plugin with the dashboard pane, installed with the plugin
+   commands.
+
+### The toolkit
+
+Run from the project that will receive the migrated code:
 
 ```sh
 # Linux, macOS, Git Bash
-curl -fsSL https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.sh | sh -s -- --target . --with-dashboard
+curl -fsSL https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.sh | sh -s -- --target . --with-dashboard
 ```
 
 ```powershell
 # Windows PowerShell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.ps1))) -Target . -WithDashboard
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.ps1))) -Target . -WithDashboard
 ```
 
 The installer copies `.claude/agents`, `.claude/skills` and `.claude/docs`, writes the toolkit instructions to
 `.claude/migration-toolkit.md` and imports them from your `.claude/CLAUDE.md` (an existing file is kept), creates or
 merges `.claude/settings.json`, updates `.gitignore`, and, with `--with-dashboard`, installs the mod. It is
-idempotent and has `--dry-run`. Pin a release with `--ref v0.1.0`.
+idempotent. Options:
 
-Every option, the manual install and a step-by-step section written for Claude Code itself are in
-**[docs/INSTALL.md](docs/INSTALL.md)**.
+| option | what it does |
+|--------|--------------|
+| `--target <dir>` | the project that will receive the migrated code (default: the current folder) |
+| `--with-dashboard` | also installs the `mod-migrate-dashboard` mod |
+| `--dashboard-only` | installs only the mod |
+| `--ref <tag\|branch>` | pins a release or branch of this repository |
+| `--dry-run` | shows what it would do and changes nothing |
+| `--force` | when it cannot merge `.claude/settings.json` (no `python3` or `node`), replaces the file instead of printing the block to paste |
+
+To read it before running it, download `install.sh`, open it, then run it with `--dry-run`. Every option, the
+manual install and a step-by-step section written for Claude Code itself are in **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 > Why a copy and not a Claude Code plugin? The agents call the checker by its project path
 > (`.claude/skills/migrate/scripts/check.sh`) and the toolkit relies on project instructions (`CLAUDE.md`), which a
 > plugin cannot provide. The dashboard, which needs neither, is a plugin.
+
+### The dashboard mod
+
+**Option A: inside Claude Code** (type this in the chat box):
+
+```
+/plugin marketplace add lukeware-hub/mod-migration-toolkit
+/plugin install mod-migrate-dashboard@mod-migration-toolkit
+```
+
+**Option B: from a terminal:**
+
+```
+claude plugin marketplace add lukeware-hub/mod-migration-toolkit
+claude plugin install mod-migrate-dashboard@mod-migration-toolkit
+```
+
+**Option C: ask Claude.** Say: "install the mod-migrate-dashboard plugin from the lukeware-hub/mod-migration-toolkit
+marketplace". Claude runs the commands of option B.
+
+Then **start a new Claude Code session** in the project (or restart the app) so the pane is loaded. Check it with
+`claude plugin list`: you should see `mod-migrate-dashboard@mod-migration-toolkit`, status enabled.
 
 ## Usage
 
@@ -145,10 +192,10 @@ GET   applications-id                       ● ● ● ● ● ● ●   89/89 
 POST  applications-preview                  ● ● ● ● ● ● ●   137/137   r69       106     8   109  ✓ pronto
 ```
 
-Install it on its own with:
+Install it on its own with the commands in [The dashboard mod](#the-dashboard-mod) above, or from inside Claude Code:
 
 ```
-/plugin install migrate-dashboard --marketplace lukeware-hub/migration-toolkit
+/plugin install mod-migrate-dashboard@mod-migration-toolkit
 ```
 
 It reads `check.sh dashboard` (a versioned, tab-separated summary), so its states are exactly those of
@@ -236,21 +283,69 @@ install.sh  install.ps1     installers
 In a migrated project the artifacts live in `docs/migration/` (`MIGRATION.md`, `ARCHITECTURE.md`, one folder per
 unit, `adr/`) and the unit docs in `<doc_root>/<unit>.md`.
 
-## Tests
+## Develop and test
 
 ```sh
 sh .claude/tests/run-tests.sh
+claude plugin validate .
+claude plugin validate mods/migrate-dashboard
 ```
 
-It runs the format gate (frontmatter, model pin, size budgets, LF endings), the vocabulary linter, the consistency
-and rules checks, and the shell suites of `check.sh` (states, ADRs, deadline, symbols, contract hook, rules,
-dashboard, upgrade). The mod has its own tests: `claude plugin test mods/migrate-dashboard`.
+The first command runs the format gate (frontmatter, model pin, size budgets, LF endings), the vocabulary linter, the
+consistency and rules checks, and the shell suites of `check.sh` (states, ADRs, deadline, symbols, contract hook,
+rules, dashboard, upgrade). The mod has its own tests: `claude plugin test mods/migrate-dashboard`.
 
 ## Known limits
 
 - Units run one at a time; there are no parallel units.
 - An accepted ADR is not superseded by a flow of its own yet.
 - The source must be a git repository (the pin is a commit).
+
+## Update and uninstall
+
+**The mod.** Update (then start a new session):
+
+```
+claude plugin marketplace update mod-migration-toolkit
+claude plugin update mod-migrate-dashboard@mod-migration-toolkit
+```
+
+Uninstall:
+
+```
+claude plugin uninstall mod-migrate-dashboard@mod-migration-toolkit
+claude plugin marketplace remove mod-migration-toolkit
+```
+
+**The toolkit.** To update, run the install command again over the old one, then type `/migrate upgrade` (see
+[Upgrading a project](#upgrading-a-project)). To remove it, delete `.claude/agents/<the seven agents>.md`, the
+toolkit folders under `.claude/skills/`, `.claude/docs/`, `.claude/migration-toolkit.md`,
+`.claude/migration-toolkit.version`, the `@migration-toolkit.md` line of `.claude/CLAUDE.md`, and the two `check.sh`
+hooks and permissions in `.claude/settings.json`. Your `docs/migration/` artifacts stay.
+
+## Renamed from migration-toolkit
+
+Until 0.1.0 the repository and the marketplace were `migration-toolkit` and the plugin was `migrate-dashboard`. If
+you installed the mod under that name, remove the old install, then install it again with the commands above:
+
+```
+claude plugin uninstall migrate-dashboard@migration-toolkit
+claude plugin marketplace remove migration-toolkit
+```
+
+The mod is the same; only the names changed, so it now shows as `mod-migrate-dashboard`. The pane and the
+`/migrate-dashboard` command keep their names. The install scripts and the install guide now use the new names; a
+project that already has the toolkit does not need to change anything, and `/migrate` works as before.
+
+## Privacy and safety
+
+- The toolkit runs in your project and in your Claude Code session. `check.sh` is a local shell script.
+- The installer writes only to `.claude/` and `.gitignore` of the target project and has `--dry-run`. It does not replace your `.claude/CLAUDE.md`
+  or an existing `.claude/settings.json` unless you pass `--force` and it cannot merge.
+- Postman, OpenAPI or Apidog exports and Figma files are used only to list operations or screens; secrets become
+  `<redacted>`.
+- Piping a script from the internet into `sh` runs it right away. Download it and use `--dry-run` first if you want
+  to read it.
 
 ## Contributing
 

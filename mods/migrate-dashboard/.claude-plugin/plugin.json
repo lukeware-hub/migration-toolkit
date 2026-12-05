@@ -1,14 +1,20 @@
 {
-  "name": "migrate-dashboard",
-  "version": "0.1.0",
+  "name": "mod-migrate-dashboard",
+  "version": "1.1.0",
   "description": "A pane with the state of a Migration-Toolkit code migration: units migrated, the seven stages of each unit, tasks, review rounds, requirement counts, health and a legend. Reads check.sh dashboard.",
   "author": {
     "name": "lukeware-hub"
   },
-  "homepage": "https://github.com/lukeware-hub/migration-toolkit",
-  "repository": "https://github.com/lukeware-hub/migration-toolkit",
+  "homepage": "https://github.com/lukeware-hub/mod-migration-toolkit",
+  "repository": "https://github.com/lukeware-hub/mod-migration-toolkit",
   "license": "MIT",
-  "keywords": ["migration", "dashboard", "status", "code-migration", "migration-toolkit"],
+  "keywords": [
+    "migration",
+    "dashboard",
+    "status",
+    "code-migration",
+    "migration-toolkit"
+  ],
   "types": "./types/index.d.ts",
   "userConfig": {
     "projectDir": {

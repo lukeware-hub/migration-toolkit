@@ -29,18 +29,18 @@ A partir da pasta do projeto de destino:
 
 ```sh
 # Linux, macOS, Git Bash
-curl -fsSL https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.sh | sh -s -- --target .
+curl -fsSL https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.sh | sh -s -- --target .
 ```
 
 ```powershell
 # Windows PowerShell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.ps1))) -Target .
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.ps1))) -Target .
 ```
 
 Ou a partir de um clone:
 
 ```sh
-git clone https://github.com/lukeware-hub/migration-toolkit.git
+git clone https://github.com/lukeware-hub/mod-migration-toolkit.git
 sh migration-toolkit/install.sh --target /path/to/target-project
 ```
 
@@ -91,26 +91,26 @@ Depois, abra o projeto no Claude Code (`claude`) e digite `/migrate help`.
 No prompt de uma sessão do Claude Code no terminal:
 
 ```
-/plugin install migrate-dashboard --marketplace lukeware-hub/migration-toolkit
+/plugin install mod-migrate-dashboard --marketplace lukeware-hub/mod-migration-toolkit
 ```
 
 Responda `y` para adicionar o marketplace e escolha o escopo: **user** carrega o mod em todas as sessões, **project**
 apenas neste projeto. A partir de um shell:
 
 ```sh
-claude plugin marketplace add lukeware-hub/migration-toolkit
-claude plugin install migrate-dashboard@migration-toolkit
+claude plugin marketplace add lukeware-hub/mod-migration-toolkit
+claude plugin install mod-migrate-dashboard@mod-migration-toolkit
 ```
 
 No app desktop: clique em **+** ao lado da caixa de prompt, depois em **Plugins**, **Add marketplace** com
-`lukeware-hub/migration-toolkit` e, por fim, em **Add plugin**.
+`lukeware-hub/mod-migration-toolkit` e, por fim, em **Add plugin**.
 
 Para verificar: `claude plugin list` mostra `migrate-dashboard`. Em uma sessão iniciada em uma pasta com
 `docs/migration/MIGRATION.md`, o painel abre sozinho; em qualquer outro lugar, digite
 `/migrate-dashboard <project folder>`.
 
-Atualizar: `claude plugin marketplace update migration-toolkit` e depois
-`claude plugin update migrate-dashboard@migration-toolkit`. Remover: `claude plugin uninstall migrate-dashboard`.
+Atualizar: `claude plugin marketplace update mod-migration-toolkit` e depois
+`claude plugin update mod-migrate-dashboard@mod-migration-toolkit`. Remover: `claude plugin uninstall mod-migrate-dashboard`.
 
 Opções (`/config`, linhas sob migrate-dashboard): `projectDir`, `shPath`, `refreshSeconds`, `autoOpen`; veja
 [o README do mod](../mods/migrate-dashboard/README.md#options).
@@ -130,7 +130,7 @@ ferramenta Bash (Git Bash no Windows) e informe a saída real de cada um.
    diga isso).
 2. Requisitos: `git --version`, `sh -c 'echo ok'`, `claude --version`. Pare e diga ao usuário o que está faltando se
    algum comando falhar.
-3. Prévia: `curl -fsSL https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.sh -o /tmp/mt-install.sh && sh /tmp/mt-install.sh --target <root> --dry-run`.
+3. Prévia: `curl -fsSL https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.sh -o /tmp/mt-install.sh && sh /tmp/mt-install.sh --target <root> --dry-run`.
    Mostre ao usuário a lista de alterações, em especial um `.claude/CLAUDE.md` ou `.claude/settings.json` existente,
    e pergunte antes de continuar.
 4. Instalação: `sh /tmp/mt-install.sh --target <root> --with-dashboard`.
@@ -143,11 +143,11 @@ ferramenta Bash (Git Bash no Windows) e informe a saída real de cada um.
    usuário.
 
 Se a CLI `claude` não estiver disponível para o agente, omita `--with-dashboard` e passe ao usuário a linha
-`/plugin install migrate-dashboard --marketplace lukeware-hub/migration-toolkit` para ele digitar.
+`/plugin install mod-migrate-dashboard --marketplace lukeware-hub/mod-migration-toolkit` para ele digitar.
 
 ## 6. Desinstalar
 
 Apague `.claude/agents/<the seven agents>.md`, as pastas do toolkit em `.claude/skills/`, `.claude/docs/`,
 `.claude/migration-toolkit.md`, `.claude/migration-toolkit.version`, a linha `@migration-toolkit.md` do
 `.claude/CLAUDE.md` e os dois hooks e as permissões do `check.sh` em `.claude/settings.json`. Seus artefatos em
-`docs/migration/` permanecem. Remova o mod com `claude plugin uninstall migrate-dashboard`.
+`docs/migration/` permanecem. Remova o mod com `claude plugin uninstall mod-migrate-dashboard`.

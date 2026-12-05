@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org). The toolkit and the `migrate-dashboard` mod share one
 version line and one release.
 
+## 1.1.0 (2026-12-04)
+
+- Renamed: the repo and marketplace are now `mod-migration-toolkit`, the mod is `mod-migrate-dashboard`.
+  Install with `claude plugin marketplace add lukeware-hub/mod-migration-toolkit` and
+  `claude plugin install mod-migrate-dashboard@mod-migration-toolkit`. The `install.sh` and `install.ps1` scripts use the new names.
+- README rewritten (EN and pt-BR).
+
 ## 0.1.0 (2026-11-30)
 
 First public release as **Migration-Toolkit**, in `lukeware-hub/migration-toolkit` (formerly

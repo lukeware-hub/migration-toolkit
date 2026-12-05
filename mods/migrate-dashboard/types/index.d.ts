@@ -51,6 +51,6 @@ export type Snapshot = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'migrate-dashboard': { snapshot: Shaped<Snapshot>; dirOverride: Shaped<string> }
+    'mod-migrate-dashboard': { snapshot: Shaped<Snapshot>; dirOverride: Shaped<string> }
   }
 }

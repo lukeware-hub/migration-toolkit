@@ -3,9 +3,9 @@
 #
 #   sh install.sh [--target <dir>] [--with-dashboard | --dashboard-only] [--ref <tag|branch>] [--dry-run] [--force]
 #
-# Run it from a clone of https://github.com/lukeware-hub/migration-toolkit, or straight from GitHub:
+# Run it from a clone of https://github.com/lukeware-hub/mod-migration-toolkit, or straight from GitHub:
 #
-#   curl -fsSL https://raw.githubusercontent.com/lukeware-hub/migration-toolkit/main/install.sh | sh -s -- --target .
+#   curl -fsSL https://raw.githubusercontent.com/lukeware-hub/mod-migration-toolkit/main/install.sh | sh -s -- --target .
 #
 # What it does in <dir> (the project that will receive the migrated code; default: the current folder):
 #   - copies .claude/agents, .claude/skills and .claude/docs of the toolkit (toolkit files are replaced; other
@@ -17,15 +17,15 @@
 #   - adds .claude/memory/ and .claude/settings.local.json to .gitignore;
 #   - records the version in .claude/migration-toolkit.version.
 # With --with-dashboard (or --dashboard-only) it also runs:
-#   claude plugin marketplace add lukeware-hub/migration-toolkit
-#   claude plugin install migrate-dashboard@migration-toolkit
+#   claude plugin marketplace add lukeware-hub/mod-migration-toolkit
+#   claude plugin install mod-migrate-dashboard@mod-migration-toolkit
 #
 # Exit status: 0 installed (or dry run), 1 a step failed, 2 misuse or a missing requirement.
 
 set -u
 
-REPO_URL=https://github.com/lukeware-hub/migration-toolkit.git
-MARKETPLACE=lukeware-hub/migration-toolkit
+REPO_URL=https://github.com/lukeware-hub/mod-migration-toolkit.git
+MARKETPLACE=lukeware-hub/mod-migration-toolkit
 TARGET=.
 REF=
 DRY=0
@@ -63,16 +63,16 @@ command -v git >/dev/null 2>&1 || die "git is required (on Windows, install Git 
 install_dashboard() {
   if ! command -v claude >/dev/null 2>&1; then
     say "migrate-dashboard: the claude CLI is not on the PATH. In a Claude Code session, type:"
-    say "  /plugin install migrate-dashboard --marketplace $MARKETPLACE"
+    say "  /plugin install mod-migrate-dashboard --marketplace $MARKETPLACE"
     return 0
   fi
-  if claude plugin list 2>/dev/null | grep -q 'migrate-dashboard'; then
+  if claude plugin list 2>/dev/null | grep -q 'mod-migrate-dashboard'; then
     say "migrate-dashboard: already installed; updating"
-    run claude plugin marketplace update migration-toolkit || true
-    run claude plugin update migrate-dashboard@migration-toolkit || return 1
+    run claude plugin marketplace update mod-migration-toolkit || true
+    run claude plugin update mod-migrate-dashboard@mod-migration-toolkit || return 1
   else
     run claude plugin marketplace add "$MARKETPLACE" || return 1
-    run claude plugin install migrate-dashboard@migration-toolkit || return 1
+    run claude plugin install mod-migrate-dashboard@mod-migration-toolkit || return 1
   fi
   say "migrate-dashboard: installed. Start a new Claude Code session in the project to see the pane."
 }

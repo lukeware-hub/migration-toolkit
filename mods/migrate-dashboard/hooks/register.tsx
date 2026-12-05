@@ -11,8 +11,8 @@ const CHECK = '.claude/skills/migrate/scripts/check.sh'
 const EMPTY: Snapshot = { kind: 'empty', message: '', project: null, units: [], dir: '', at: 0 }
 
 // Change a shape tag when its value's fields change: an older stored value is then declined.
-const snapshot = atom({ plugin: 'migrate-dashboard', key: 'snapshot' } as const, EMPTY, { shape: 'snapshot-2' })
-const dirOverride = atom({ plugin: 'migrate-dashboard', key: 'dirOverride' } as const, '', { shape: 'dir-1' })
+const snapshot = atom({ plugin: 'mod-migrate-dashboard', key: 'snapshot' } as const, EMPTY, { shape: 'snapshot-2' })
+const dirOverride = atom({ plugin: 'mod-migrate-dashboard', key: 'dirOverride' } as const, '', { shape: 'dir-1' })
 
 // Tools whose calls can change the migration files or the target code.
 const WRITERS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash', 'PowerShell', 'Agent', 'Task'])

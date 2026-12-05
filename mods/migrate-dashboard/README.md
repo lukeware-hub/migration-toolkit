@@ -1,7 +1,7 @@
 # migrate-dashboard
 
 A Claude Code mod that shows the state of a code migration run with the
-[Migration-Toolkit](https://github.com/lukeware-hub/migration-toolkit): how many units are migrated,
+[Migration-Toolkit](https://github.com/lukeware-hub/mod-migration-toolkit): how many units are migrated,
 what is being migrated, the health of each unit, which of the seven stages it is in, and a legend.
 
 ```
@@ -60,7 +60,7 @@ target code.
 At the prompt of a Claude Code terminal session:
 
 ```
-/plugin install migrate-dashboard --marketplace lukeware-hub/migration-toolkit
+/plugin install mod-migrate-dashboard --marketplace lukeware-hub/mod-migration-toolkit
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope loads it in every session).
@@ -68,18 +68,18 @@ Answer `y` to add the marketplace, then pick a scope (user scope loads it in eve
 From a shell:
 
 ```
-claude plugin marketplace add lukeware-hub/migration-toolkit
-claude plugin install migrate-dashboard@migration-toolkit
+claude plugin marketplace add lukeware-hub/mod-migration-toolkit
+claude plugin install mod-migrate-dashboard@mod-migration-toolkit
 ```
 
 In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with
-`lukeware-hub/migration-toolkit`, then Add plugin.
+`lukeware-hub/mod-migration-toolkit`, then Add plugin.
 
 Update later with:
 
 ```
-claude plugin marketplace update migration-toolkit
-claude plugin update migrate-dashboard@migration-toolkit
+claude plugin marketplace update mod-migration-toolkit
+claude plugin update mod-migrate-dashboard@mod-migration-toolkit
 ```
 
 To try it from a clone without installing: `claude --plugin-dir mods/migrate-dashboard`.

@@ -260,7 +260,7 @@ export function Dashboard({ ui, snap, width }: { ui: UI; snap: Snapshot; width: 
     case 'no-toolkit':
       return notice(
         `Toolkit não encontrado em ${snap.dir}: falta .claude/skills/migrate/scripts/check.sh.`,
-        'Instale o Migration-Toolkit: github.com/lukeware-hub/migration-toolkit',
+        'Instale o Migration-Toolkit: github.com/lukeware-hub/mod-migration-toolkit',
       )
     case 'no-sh':
       return notice(snap.message, 'Instale o Git (Git Bash) ou defina shPath nas opções do mod.')
